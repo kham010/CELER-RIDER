@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Defense-in-depth exclusions for pre-API 31 devices alongside android:allowBackup="false". -->
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="datastore" />
+    <exclude domain="file" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

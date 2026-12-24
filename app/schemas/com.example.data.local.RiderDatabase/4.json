@@ -1,0 +1,533 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 4,
+    "identityHash": "f98251bfda1abc3b467cf4b0aba900e9",
+    "entities": [
+      {
+        "tableName": "notifications",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `typeName` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `isRead` INTEGER NOT NULL, `orderId` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "typeName",
+            "columnName": "typeName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "createdAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRead",
+            "columnName": "isRead",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderId",
+            "columnName": "orderId",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_notifications_createdAtMillis",
+            "unique": false,
+            "columnNames": [
+              "createdAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notifications_createdAtMillis` ON `${TABLE_NAME}` (`createdAtMillis`)"
+          },
+          {
+            "name": "index_notifications_isRead",
+            "unique": false,
+            "columnNames": [
+              "isRead"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_notifications_isRead` ON `${TABLE_NAME}` (`isRead`)"
+          }
+        ]
+      },
+      {
+        "tableName": "rider_deliveries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`deliveryId` TEXT NOT NULL, `orderNumber` TEXT NOT NULL, `stage` TEXT NOT NULL, `paymentType` TEXT NOT NULL, `expectedCodCentimes` INTEGER NOT NULL, `reportedCashCollectedCentimes` INTEGER, `codCollectionStatus` TEXT NOT NULL, `baseDeliveryFeeCentimes` INTEGER NOT NULL, `tipCentimes` INTEGER NOT NULL, `distanceKm` REAL NOT NULL, `itemCount` INTEGER NOT NULL, `itemSummary` TEXT NOT NULL, `deliveryNotes` TEXT, `acceptedAtMillis` INTEGER NOT NULL, `arrivedAtPickupAtMillis` INTEGER, `pickedUpAtMillis` INTEGER, `arrivedAtDropoffAtMillis` INTEGER, `completedAtMillis` INTEGER, `cancelledAtMillis` INTEGER, `pickup_label` TEXT NOT NULL, `pickup_address` TEXT NOT NULL, `pickup_latitude` REAL NOT NULL, `pickup_longitude` REAL NOT NULL, `pickup_contactName` TEXT NOT NULL, `pickup_contactPhone` TEXT, `dropoff_label` TEXT NOT NULL, `dropoff_address` TEXT NOT NULL, `dropoff_latitude` REAL NOT NULL, `dropoff_longitude` REAL NOT NULL, `dropoff_contactName` TEXT NOT NULL, `dropoff_contactPhone` TEXT, PRIMARY KEY(`deliveryId`))",
+        "fields": [
+          {
+            "fieldPath": "deliveryId",
+            "columnName": "deliveryId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderNumber",
+            "columnName": "orderNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stage",
+            "columnName": "stage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "paymentType",
+            "columnName": "paymentType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expectedCodCentimes",
+            "columnName": "expectedCodCentimes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reportedCashCollectedCentimes",
+            "columnName": "reportedCashCollectedCentimes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "codCollectionStatus",
+            "columnName": "codCollectionStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseDeliveryFeeCentimes",
+            "columnName": "baseDeliveryFeeCentimes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipCentimes",
+            "columnName": "tipCentimes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "distanceKm",
+            "columnName": "distanceKm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemCount",
+            "columnName": "itemCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemSummary",
+            "columnName": "itemSummary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryNotes",
+            "columnName": "deliveryNotes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "acceptedAtMillis",
+            "columnName": "acceptedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "arrivedAtPickupAtMillis",
+            "columnName": "arrivedAtPickupAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pickedUpAtMillis",
+            "columnName": "pickedUpAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "arrivedAtDropoffAtMillis",
+            "columnName": "arrivedAtDropoffAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "completedAtMillis",
+            "columnName": "completedAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cancelledAtMillis",
+            "columnName": "cancelledAtMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pickupLocation.label",
+            "columnName": "pickup_label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pickupLocation.address",
+            "columnName": "pickup_address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pickupLocation.latitude",
+            "columnName": "pickup_latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pickupLocation.longitude",
+            "columnName": "pickup_longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pickupLocation.contactName",
+            "columnName": "pickup_contactName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pickupLocation.contactPhone",
+            "columnName": "pickup_contactPhone",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "dropoffLocation.label",
+            "columnName": "dropoff_label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dropoffLocation.address",
+            "columnName": "dropoff_address",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dropoffLocation.latitude",
+            "columnName": "dropoff_latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dropoffLocation.longitude",
+            "columnName": "dropoff_longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dropoffLocation.contactName",
+            "columnName": "dropoff_contactName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dropoffLocation.contactPhone",
+            "columnName": "dropoff_contactPhone",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "deliveryId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rider_deliveries_stage",
+            "unique": false,
+            "columnNames": [
+              "stage"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rider_deliveries_stage` ON `${TABLE_NAME}` (`stage`)"
+          },
+          {
+            "name": "index_rider_deliveries_completedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "completedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rider_deliveries_completedAtMillis` ON `${TABLE_NAME}` (`completedAtMillis`)"
+          },
+          {
+            "name": "index_rider_deliveries_acceptedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "acceptedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_rider_deliveries_acceptedAtMillis` ON `${TABLE_NAME}` (`acceptedAtMillis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "delivery_verifications",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`deliveryId` TEXT NOT NULL, `orderNumber` TEXT NOT NULL, `method` TEXT NOT NULL, `status` TEXT NOT NULL, `idempotencyKey` TEXT NOT NULL, `payloadFingerprint` TEXT, `failureReason` TEXT, `remainingOtpAttempts` INTEGER, `attemptCount` INTEGER NOT NULL, `exceptionalReason` TEXT, `exceptionalNote` TEXT, `serverConfirmationId` TEXT, `supportCaseId` TEXT, `requestedAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL, `confirmedAtMillis` INTEGER, PRIMARY KEY(`deliveryId`))",
+        "fields": [
+          {
+            "fieldPath": "deliveryId",
+            "columnName": "deliveryId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderNumber",
+            "columnName": "orderNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "method",
+            "columnName": "method",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotencyKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payloadFingerprint",
+            "columnName": "payloadFingerprint",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "failureReason",
+            "columnName": "failureReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "remainingOtpAttempts",
+            "columnName": "remainingOtpAttempts",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "attemptCount",
+            "columnName": "attemptCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exceptionalReason",
+            "columnName": "exceptionalReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "exceptionalNote",
+            "columnName": "exceptionalNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "serverConfirmationId",
+            "columnName": "serverConfirmationId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "supportCaseId",
+            "columnName": "supportCaseId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "requestedAtMillis",
+            "columnName": "requestedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtMillis",
+            "columnName": "updatedAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "confirmedAtMillis",
+            "columnName": "confirmedAtMillis",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "deliveryId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_delivery_verifications_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_delivery_verifications_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_delivery_verifications_updatedAtMillis",
+            "unique": false,
+            "columnNames": [
+              "updatedAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_delivery_verifications_updatedAtMillis` ON `${TABLE_NAME}` (`updatedAtMillis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "exceptional_delivery_outbox",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`deliveryId` TEXT NOT NULL, `orderNumber` TEXT NOT NULL, `idempotencyKey` TEXT NOT NULL, `reason` TEXT NOT NULL, `sanitizedNote` TEXT, `syncStatus` TEXT NOT NULL, `attemptCount` INTEGER NOT NULL, `supportCaseId` TEXT, `lastFailureReason` TEXT, `createdAtMillis` INTEGER NOT NULL, `lastAttemptAtMillis` INTEGER NOT NULL, `syncedAtMillis` INTEGER, PRIMARY KEY(`deliveryId`))",
+        "fields": [
+          {
+            "fieldPath": "deliveryId",
+            "columnName": "deliveryId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "orderNumber",
+            "columnName": "orderNumber",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotencyKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sanitizedNote",
+            "columnName": "sanitizedNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attemptCount",
+            "columnName": "attemptCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "supportCaseId",
+            "columnName": "supportCaseId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastFailureReason",
+            "columnName": "lastFailureReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtMillis",
+            "columnName": "createdAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastAttemptAtMillis",
+            "columnName": "lastAttemptAtMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedAtMillis",
+            "columnName": "syncedAtMillis",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "deliveryId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_exceptional_delivery_outbox_idempotencyKey",
+            "unique": true,
+            "columnNames": [
+              "idempotencyKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_exceptional_delivery_outbox_idempotencyKey` ON `${TABLE_NAME}` (`idempotencyKey`)"
+          },
+          {
+            "name": "index_exceptional_delivery_outbox_syncStatus",
+            "unique": false,
+            "columnNames": [
+              "syncStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_exceptional_delivery_outbox_syncStatus` ON `${TABLE_NAME}` (`syncStatus`)"
+          },
+          {
+            "name": "index_exceptional_delivery_outbox_lastAttemptAtMillis",
+            "unique": false,
+            "columnNames": [
+              "lastAttemptAtMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_exceptional_delivery_outbox_lastAttemptAtMillis` ON `${TABLE_NAME}` (`lastAttemptAtMillis`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f98251bfda1abc3b467cf4b0aba900e9')"
+    ]
+  }
+}

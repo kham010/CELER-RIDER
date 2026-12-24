@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle Terracotta + Zellige Gold "R" badge tucked inside the 66dp circular safe zone -->
+    <path
+        android:fillColor="#0F1C2C"
+        android:pathData="M70,59.5A10.5,10.5 0 1,1 69.99,59.5Z" />
+    <path
+        android:fillColor="#EE8536"
+        android:strokeColor="#F3C677"
+        android:strokeWidth="1.4"
+        android:pathData="M70,61A9,9 0 1,1 69.99,61Z" />
+    <!-- Crisp geometric "R" monogram centered around (70, 70) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66.4,74.6V65.4H70.0C71.9,65.4 73.2,66.4 73.2,68.1C73.2,69.3 72.5,70.2 71.3,70.5L73.5,74.6H71.3L69.4,70.9H68.3V74.6H66.4ZM68.3,69.3H69.9C70.8,69.3 71.3,68.9 71.3,68.2C71.3,67.4 70.8,67.0 69.9,67.0H68.3V69.3Z" />
+</vector>
