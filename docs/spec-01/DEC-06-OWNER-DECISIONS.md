@@ -1,8 +1,8 @@
 # SPEC-01 — DEC-06 Owner Decisions Log
 
-> **Document Status:** `APPROVED — PLANNING ONLY (SPEC-01-IMPL AUTHORIZED TO PLAN; NO CODE/DB/PWA CHANGES YET)`  
+> **Document Status:** `APPROVED — SPEC-01-IMPL EXECUTION AUTHORIZED (NO-COST PATH; PRODUCTION CHANGES REQUIRE VERIFIED TESTS)`  
 > **Approved Date:** `2026-12-24`  
-> **Rule:** Owner approved the `SPEC-01` recommendations for `OD-01` through `OD-10`, with **`OD-05` explicitly set to Option B** (independent `PICKUP`-scoped Merchant-assisted OTP; never reusing Customer `DEC-11` OTP). Code implementation, Supabase changes, Merchant PWA changes, and database migrations remain **paused** pending separate review and approval of the `SPEC-01-IMPL` implementation plan.
+> **Rule:** Owner approved the `SPEC-01` recommendations for `OD-01` through `OD-10`, with **`OD-05` explicitly set to Option B** (independent `PICKUP`-scoped Merchant-assisted OTP; never reusing Customer `DEC-11` OTP). The owner subsequently authorized execution of SPEC-01-IMPL using a no-cost workflow. Do not create paid Supabase branches. Production database changes remain gated on isolated validation and review.
 
 > **Verification Note:** Because external conversation text referenced by the owner is not present in this workspace, the recorded values below reflect the `SPEC-01` recommended defaults documented in this file (plus `OD-05` Option B as explicitly instructed). Exact minor numeric constants (e.g., `OD-08` audit proximity radius, `OD-05` OTP cooldown) should be confirmed during `SPEC-01-IMPL` plan review if they differed.
 
@@ -24,7 +24,7 @@
 ## Sign-Off Checklist (Gate to Authorize Code Implementation)
 
 - [x] Owner approved `OD-01` through `OD-10` (with `OD-05` Option B independent `PICKUP` OTP). *(2026-12-24)*
-- [ ] Owner reviews and separately approves `SPEC-01-IMPL` implementation plan.
+- [x] Owner authorized `SPEC-01-IMPL` execution using a no-cost workflow; paid Supabase branches are not authorized. *(2026-12-24)*
 - [ ] Backend team reviews and deploys `issue_pickup_qr`, `revoke_pickup_qr`, `confirm_pickup_by_qr`, `confirm_pickup_by_otp`, `issue_pickup_otp` (or unified issuance payload), `get_pickup_attempt_status` (+ RLS, audit table, and `OD-04` cutover).
 - [ ] Merchant Web/PWA (`EXT-04`) owner confirms QR + independent OTP display, `no-store` memory-only handling, expiry countdown, and RBAC readiness.
 - [ ] Rider Android implementation phase (`SPEC-01-IMPL`) authorized separately with zero Room v4 changes.
