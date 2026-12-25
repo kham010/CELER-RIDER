@@ -105,7 +105,7 @@ object RiderServiceProvider {
         clock: () -> Long = { System.currentTimeMillis() },
         enableDemoModeSwitch: Boolean = false,
         productionRepositoryOverride: RiderDispatchRepository? = null,
-        allowDemoMode: Boolean = BuildConfig.DEBUG
+        allowDemoMode: Boolean = false
     ): RiderDispatchRepository {
         val appContext = context.applicationContext
         val database = RiderDatabase.getInstance(appContext)
