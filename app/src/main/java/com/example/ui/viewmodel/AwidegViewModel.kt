@@ -109,25 +109,6 @@ class AwidegViewModel internal constructor(
         viewModelScope.launch { repository.setDarkMode(enabled) }
     }
 
-    fun setDemoModeEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            if (!allowDemoMode) {
-                repository.setDemoModeEnabled(false)
-                repository.clearDemoFixturesIfSeeded()
-                return@launch
-            }
-            repository.setDemoModeEnabled(enabled)
-            if (enabled) {
-                repository.seedInitialDataIfNeeded(
-                    seedFixtures = true,
-                    markAsDemoSeeded = true
-                )
-            } else {
-                repository.clearDemoFixturesIfSeeded()
-            }
-        }
-    }
-
     fun retryNetworkConnectivity() {
         val online = connectivityObserver.refresh()
         if (online) {
