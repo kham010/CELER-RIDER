@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
 import com.example.data.demo.DemoCredentials
 import com.example.data.demo.DemoModeController
 import com.example.data.dispatch.DispatchSubscriptionConditions
@@ -161,7 +160,7 @@ class RiderViewModel(
     private val demoModeEnabledFlow: Flow<Boolean> = flowOf(false),
     private val supabaseDispatchRepository: SupabaseRiderDispatchRepository? = null,
     private val dispatchScopeToCancel: CoroutineScope? = null,
-    private val allowDemoMode: Boolean = BuildConfig.DEBUG
+    private val allowDemoMode: Boolean = false
 ) : ViewModel() {
 
     private val actionState = MutableStateFlow(RiderActionUiState())
@@ -842,9 +841,9 @@ class RiderViewModel(
                         dispatchRepository = RiderServiceProvider.createDispatchRepository(
                             context = appContext,
                             clock = clock,
-                            enableDemoModeSwitch = BuildConfig.DEBUG,
+                            enableDemoModeSwitch = false,
                             productionRepositoryOverride = supabaseDispatchRepo,
-                            allowDemoMode = BuildConfig.DEBUG
+                            allowDemoMode = false
                         ),
                         earningsRepository = RiderServiceProvider.createEarningsRepository(
                             context = appContext,
@@ -858,14 +857,14 @@ class RiderViewModel(
                             isOnlineProvider = { connectivity.refresh() },
                             clock = clock,
                             onOutboxPendingSync = outboxSyncScheduler::schedulePendingSync,
-                            enableDemoModeSwitch = BuildConfig.DEBUG,
-                            allowDemoMode = BuildConfig.DEBUG
+                            enableDemoModeSwitch = false,
+                            allowDemoMode = false
                         ),
                         outboxSyncScheduler = outboxSyncScheduler,
                         demoModeEnabledFlow = preferencesManager.demoModeEnabledFlow,
                         supabaseDispatchRepository = supabaseDispatchRepo,
                         dispatchScopeToCancel = dispatchScope,
-                        allowDemoMode = BuildConfig.DEBUG
+                        allowDemoMode = false
                     ) as T
                 }
             }

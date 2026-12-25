@@ -3,7 +3,6 @@ package com.example.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.BuildConfig
 import com.example.data.local.UserPreferences
 import com.example.data.model.AppNotification
 import com.example.data.network.ConnectivityObserver
@@ -30,12 +29,12 @@ data class AwidegUiState(
 class AwidegViewModel internal constructor(
     application: Application,
     private val connectivityObserver: ConnectivityObserver,
-    private val allowDemoMode: Boolean = BuildConfig.DEBUG
+    private val allowDemoMode: Boolean = false
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(
         application = application,
         connectivityObserver = RiderServiceProvider.getConnectivityObserver(application),
-        allowDemoMode = BuildConfig.DEBUG
+        allowDemoMode = false
     )
 
     private val repository = AwidegRepository(application)
@@ -58,7 +57,7 @@ class AwidegViewModel internal constructor(
 
     init {
         viewModelScope.launch {
-            repository.seedInitialDataIfNeeded(seedFixtures = false)
+            repository.seedInitialDataIfNeeded()
         }
         viewModelScope.launch {
             var wasOnline = connectivityObserver.isOnline.value
@@ -108,25 +107,6 @@ class AwidegViewModel internal constructor(
 
     fun setDarkMode(enabled: Boolean) {
         viewModelScope.launch { repository.setDarkMode(enabled) }
-    }
-
-    fun setDemoModeEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            if (!allowDemoMode) {
-                repository.setDemoModeEnabled(false)
-                repository.clearDemoFixturesIfSeeded()
-                return@launch
-            }
-            repository.setDemoModeEnabled(enabled)
-            if (enabled) {
-                repository.seedInitialDataIfNeeded(
-                    seedFixtures = true,
-                    markAsDemoSeeded = true
-                )
-            } else {
-                repository.clearDemoFixturesIfSeeded()
-            }
-        }
     }
 
     fun retryNetworkConnectivity() {

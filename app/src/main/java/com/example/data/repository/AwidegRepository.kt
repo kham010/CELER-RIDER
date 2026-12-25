@@ -1,13 +1,13 @@
 package com.example.data.repository
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.data.local.LegacyDatabaseImporter
 import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
 import com.example.data.local.UserPreferences
 import com.example.data.local.toDomain
 import com.example.data.local.toEntity
-import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.model.AppNotification
 import com.example.domain.NotificationPreferencesPolicy
 import com.example.domain.repository.RiderNotificationsRepository
@@ -38,47 +38,37 @@ class AwidegRepository internal constructor(
 
     override val notifications: Flow<List<AppNotification>> = combine(
         storedNotifications,
-        prefs.preferencesFlow,
-        prefs.demoFixturesSeededFlow
-    ) { items, userPrefs, demoFixturesSeeded ->
-        val visible = NotificationPreferencesPolicy.filterVisible(items, userPrefs)
-        if (demoFixturesSeeded && !userPrefs.demoModeEnabled) {
-            val demoIds = SharedNotificationFixtures.initialNotifications.mapTo(HashSet()) { it.id }
-            visible.filterNot { it.id in demoIds }
-        } else {
-            visible
-        }
+        prefs.preferencesFlow
+    ) { items, userPrefs ->
+        NotificationPreferencesPolicy.filterVisible(items, userPrefs)
     }
 
-    suspend fun seedInitialDataIfNeeded(
-        seedFixtures: Boolean = false,
-        markAsDemoSeeded: Boolean = false
-    ) {
+    /** Imports only user-owned legacy notifications; never inserts demo fixtures. */
+    suspend fun seedInitialDataIfNeeded() {
         LegacyDatabaseImporter.importNotificationsIfNeeded(
             context = appContext,
             dao = dao,
             prefs = prefs
         )
-        if (seedFixtures && dao.countNotifications() == 0 && !prefs.isNotificationsClearedByUser()) {
-            val currentPrefs = prefs.currentPreferences()
-            val allowedFixtures = NotificationPreferencesPolicy.filterVisible(
-                SharedNotificationFixtures.initialNotifications,
-                currentPrefs
-            )
-            if (allowedFixtures.isNotEmpty()) {
-                dao.insertNotificationsIfAbsent(allowedFixtures.map { it.toEntity() })
-                if (markAsDemoSeeded) {
-                    prefs.setDemoFixturesSeeded(true)
-                }
+        clearDemoFixturesIfSeeded()
+        prefs.setDemoModeEnabled(false)
+
+        val deliveryDao = database.riderDeliveryDao()
+        val verificationDao = database.deliveryVerificationDao()
+        val outboxDao = database.exceptionalDeliveryOutboxDao()
+        database.withTransaction {
+            val simulatedDeliveries = deliveryDao.getByOrderNumbers(listOf("SIM-101", "SIM-102"))
+            simulatedDeliveries.forEach { delivery ->
+                verificationDao.deleteByDeliveryId(delivery.deliveryId)
+                outboxDao.deleteByDeliveryId(delivery.deliveryId)
+                deliveryDao.deleteByDeliveryId(delivery.deliveryId)
             }
         }
     }
 
     suspend fun clearDemoFixturesIfSeeded() {
         if (!prefs.isDemoFixturesSeeded()) return
-        SharedNotificationFixtures.initialNotifications.forEach { fixture ->
-            dao.deleteNotification(fixture.id)
-        }
+        listOf("notif_1", "notif_3").forEach(dao::deleteNotification)
         prefs.setDemoFixturesSeeded(false)
     }
 
@@ -122,7 +112,4 @@ class AwidegRepository internal constructor(
 
     suspend fun setOrderNotificationsEnabled(enabled: Boolean) =
         prefs.setOrderNotificationsEnabled(enabled)
-
-    suspend fun setDemoModeEnabled(enabled: Boolean) =
-        prefs.setDemoModeEnabled(enabled)
 }

@@ -2,7 +2,6 @@ package com.example.data.repository
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
-import com.example.BuildConfig
 import com.example.data.auth.RiderAuthServiceProvider
 import com.example.data.demo.DemoModeController
 import com.example.data.dispatch.SupabaseDispatchGateway
@@ -105,7 +104,7 @@ object RiderServiceProvider {
         clock: () -> Long = { System.currentTimeMillis() },
         enableDemoModeSwitch: Boolean = false,
         productionRepositoryOverride: RiderDispatchRepository? = null,
-        allowDemoMode: Boolean = BuildConfig.DEBUG
+        allowDemoMode: Boolean = false
     ): RiderDispatchRepository {
         val appContext = context.applicationContext
         val database = RiderDatabase.getInstance(appContext)
@@ -155,7 +154,7 @@ object RiderServiceProvider {
         clock: () -> Long = { System.currentTimeMillis() },
         onOutboxPendingSync: (() -> Unit)? = null,
         enableDemoModeSwitch: Boolean = false,
-        allowDemoMode: Boolean = BuildConfig.DEBUG
+        allowDemoMode: Boolean = false
     ): DeliveryVerificationRepository {
         val appContext = context.applicationContext
         val database = RiderDatabase.getInstance(appContext)

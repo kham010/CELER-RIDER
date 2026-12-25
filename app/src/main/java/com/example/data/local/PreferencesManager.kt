@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.BuildConfig
 import com.example.data.model.RiderAvailability
 import com.example.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +32,7 @@ data class UserPreferences(
 
 class PreferencesManager(
     private val context: Context,
-    private val allowDemoMode: Boolean = BuildConfig.DEBUG
+    private val allowDemoMode: Boolean = false
 ) {
 
     private object Keys {
