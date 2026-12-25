@@ -7,7 +7,6 @@ import com.example.data.local.RiderDatabase
 import com.example.data.local.UserPreferences
 import com.example.data.local.toDomain
 import com.example.data.local.toEntity
-import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.model.AppNotification
 import com.example.domain.NotificationPreferencesPolicy
 import com.example.domain.repository.RiderNotificationsRepository
@@ -38,18 +37,13 @@ class AwidegRepository internal constructor(
 
     override val notifications: Flow<List<AppNotification>> = combine(
         storedNotifications,
-        prefs.preferencesFlow,
-        prefs.demoFixturesSeededFlow
-    ) { items, userPrefs, demoFixturesSeeded ->
-        val visible = NotificationPreferencesPolicy.filterVisible(items, userPrefs)
-        if (demoFixturesSeeded && !userPrefs.demoModeEnabled) {
-            val demoIds = SharedNotificationFixtures.initialNotifications.mapTo(HashSet()) { it.id }
-            visible.filterNot { it.id in demoIds }
-        } else {
-            visible
-        }
+        prefs.preferencesFlow
+    ) { items, userPrefs ->
+        NotificationPreferencesPolicy.filterVisible(items, userPrefs)
     }
 
+    /** Imports only user-owned legacy notifications; never inserts demo fixtures. */
+    @Suppress("UNUSED_PARAMETER")
     suspend fun seedInitialDataIfNeeded(
         seedFixtures: Boolean = false,
         markAsDemoSeeded: Boolean = false
@@ -59,26 +53,11 @@ class AwidegRepository internal constructor(
             dao = dao,
             prefs = prefs
         )
-        if (seedFixtures && dao.countNotifications() == 0 && !prefs.isNotificationsClearedByUser()) {
-            val currentPrefs = prefs.currentPreferences()
-            val allowedFixtures = NotificationPreferencesPolicy.filterVisible(
-                SharedNotificationFixtures.initialNotifications,
-                currentPrefs
-            )
-            if (allowedFixtures.isNotEmpty()) {
-                dao.insertNotificationsIfAbsent(allowedFixtures.map { it.toEntity() })
-                if (markAsDemoSeeded) {
-                    prefs.setDemoFixturesSeeded(true)
-                }
-            }
-        }
     }
 
     suspend fun clearDemoFixturesIfSeeded() {
         if (!prefs.isDemoFixturesSeeded()) return
-        SharedNotificationFixtures.initialNotifications.forEach { fixture ->
-            dao.deleteNotification(fixture.id)
-        }
+        listOf("notif_1", "notif_3").forEach(dao::deleteNotification)
         prefs.setDemoFixturesSeeded(false)
     }
 
