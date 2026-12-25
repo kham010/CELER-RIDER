@@ -57,7 +57,7 @@ class AwidegViewModel internal constructor(
 
     init {
         viewModelScope.launch {
-            repository.seedInitialDataIfNeeded(seedFixtures = false)
+            repository.seedInitialDataIfNeeded()
         }
         viewModelScope.launch {
             var wasOnline = connectivityObserver.isOnline.value
