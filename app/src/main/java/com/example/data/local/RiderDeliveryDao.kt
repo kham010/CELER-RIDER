@@ -66,6 +66,12 @@ interface RiderDeliveryDao {
     )
     fun observeCancelledDeliveries(): Flow<List<RiderDeliveryEntity>>
 
+    @Query("SELECT * FROM rider_deliveries WHERE orderNumber IN (:orderNumbers)")
+    suspend fun getByOrderNumbers(orderNumbers: List<String>): List<RiderDeliveryEntity>
+
+    @Query("DELETE FROM rider_deliveries WHERE deliveryId = :deliveryId")
+    suspend fun deleteByDeliveryId(deliveryId: String)
+
     @Query("SELECT * FROM rider_deliveries WHERE deliveryId = :deliveryId LIMIT 1")
     suspend fun getDeliveryById(deliveryId: String): RiderDeliveryEntity?
 
