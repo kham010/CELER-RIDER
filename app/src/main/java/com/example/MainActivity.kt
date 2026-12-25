@@ -689,7 +689,7 @@ private fun RiderAppRoot(
                                     language = uiState.preferences.language,
                                     darkMode = uiState.preferences.darkMode,
                                     orderNotificationsEnabled = uiState.preferences.orderNotificationsEnabled,
-                                    demoModeEnabled = BuildConfig.DEBUG && uiState.preferences.demoModeEnabled,
+                                    demoModeEnabled = false,
                                     notifications = uiState.notifications,
                                     unreadNotificationCount = uiState.unreadNotificationCount
                                 ),
@@ -709,7 +709,7 @@ private fun RiderAppRoot(
                                 onSelectLanguage = viewModel::setLanguage,
                                 onToggleDarkMode = viewModel::setDarkMode,
                                 supportPhone = SupportConfig.validatedSupportPhone(),
-                                onToggleDemoMode = if (BuildConfig.DEBUG) viewModel::setDemoModeEnabled else null,
+                                onToggleDemoMode = null,
                                 onSignOut = handleSignOut
                             )
                         }
