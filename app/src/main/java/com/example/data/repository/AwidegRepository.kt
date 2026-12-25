@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.data.local.LegacyDatabaseImporter
 import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
@@ -53,6 +54,20 @@ class AwidegRepository internal constructor(
             dao = dao,
             prefs = prefs
         )
+        clearDemoFixturesIfSeeded()
+        prefs.setDemoModeEnabled(false)
+
+        val deliveryDao = database.riderDeliveryDao()
+        val verificationDao = database.deliveryVerificationDao()
+        val outboxDao = database.exceptionalDeliveryOutboxDao()
+        database.withTransaction {
+            val simulatedDeliveries = deliveryDao.getByOrderNumbers(listOf("SIM-101", "SIM-102"))
+            simulatedDeliveries.forEach { delivery ->
+                verificationDao.deleteByDeliveryId(delivery.deliveryId)
+                outboxDao.deleteByDeliveryId(delivery.deliveryId)
+                deliveryDao.deleteByDeliveryId(delivery.deliveryId)
+            }
+        }
     }
 
     suspend fun clearDemoFixturesIfSeeded() {
