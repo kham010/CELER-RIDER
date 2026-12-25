@@ -112,7 +112,4 @@ class AwidegRepository internal constructor(
 
     suspend fun setOrderNotificationsEnabled(enabled: Boolean) =
         prefs.setOrderNotificationsEnabled(enabled)
-
-    suspend fun setDemoModeEnabled(enabled: Boolean) =
-        prefs.setDemoModeEnabled(enabled)
 }
