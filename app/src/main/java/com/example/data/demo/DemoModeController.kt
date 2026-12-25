@@ -1,6 +1,5 @@
 package com.example.data.demo
 
-import com.example.BuildConfig
 import com.example.data.local.DeliveryVerificationDao
 import com.example.data.local.ExceptionalDeliveryOutboxDao
 import com.example.data.local.PreferencesManager
@@ -77,7 +76,7 @@ object DemoModeController {
         isOnlineProvider: () -> Boolean,
         isDemoEnabledProvider: suspend () -> Boolean,
         clock: () -> Long = { System.currentTimeMillis() },
-        allowDemoMode: Boolean = BuildConfig.DEBUG
+        allowDemoMode: Boolean = false
     ): DeliveryVerificationGateway {
         if (!allowDemoMode) {
             return UnwiredBackendVerificationGateway(isOnlineProvider)
