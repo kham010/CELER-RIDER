@@ -43,7 +43,7 @@ object DemoModeController {
     fun createOffersForOnlineIdle(
         nowMillis: Long,
         demoEnabled: Boolean,
-        allowDemoMode: Boolean = BuildConfig.DEBUG
+        allowDemoMode: Boolean = false
     ): List<DeliveryOffer> {
         if (!allowDemoMode || !demoEnabled) return emptyList()
         return DemoModeVariantBridge.createSimulationOffers(
