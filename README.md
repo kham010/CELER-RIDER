@@ -1,60 +1,44 @@
-# Awideg Rider
+# CELER Rider
 
-Awideg Rider is a native Android application (Kotlin, Jetpack Compose, Material 3, Room, DataStore) built for delivery riders in Morocco. It manages delivery offers, single-active-delivery lifecycle transitions, pickup/dropoff QR and OTP verification, cash-on-delivery (COD) collection reporting, earnings summaries, notifications, and offline sync queueing.
+Native Android application for CELER delivery riders in Morocco. Built with Kotlin, Jetpack Compose, Material 3, Room, and DataStore.
 
-## Running Locally
+The app covers rider onboarding and account status, delivery offers, a single-active-delivery lifecycle, pickup and customer-dropoff verification, COD reporting, earnings, notifications, location tracking, and an offline exception outbox.
 
-**Prerequisites:** Android Studio (latest stable) and JDK 17+.
+## Local development
 
-1. Open the project directory in Android Studio.
+**Prerequisites:** Android Studio (stable) and JDK 17 or newer.
+
+1. Open this repository in Android Studio.
 2. Allow Gradle to sync dependencies.
-3. Run the `app` configuration on an Android emulator or physical device.
+3. Run the `app` configuration on an emulator or physical device.
 
-No backend server or API keys are required to build and launch the app locally.
+The app supports local development without a backend by using its unwired/local data gateways. When the configured Supabase environment is available, authentication and selected Rider data gateways use the CELER project. This does not mean every workflow is production-ready: live dispatch, location ingestion, delivery proof resolution, COD reconciliation, and backend synchronization must each be verified against their server-side contracts before release.
 
 ## Demo Mode
 
-Because the production backend is not yet wired, **Demo Mode** lets you walk through a complete delivery flow locally without a backend:
+- Demo Mode is off by default and persisted with DataStore.
+- Enable it from Profile / Settings.
+- Simulated offers and local QR/OTP verification are isolated from production gateways and visibly marked as demo.
+- Disabling Demo Mode returns the app to its configured production gateway; it does not fabricate a successful remote delivery.
 
-- Demo Mode is **off (`false`) by default** and persisted via DataStore (`PreferencesManager`).
-- To enable it, open the **Profile / Settings** tab and toggle **Demo Mode** on.
-- While active, simulated offers (`SIM-101`, `SIM-102`), local QR/OTP verification, and sample notifications are enabled, and a top banner clearly indicates that Demo Mode is running.
-- Turning Demo Mode off stops serving demo offers and falls back to the unwired production gateway.
+## Core rules
 
-## Running Tests
+- One active delivery per rider; no batching.
+- Customer dropoff QR is the primary delivery proof. In-app OTP is a fallback.
+- Merchant-to-rider pickup QR is a separate flow.
+- An offline exception may be queued locally but must not mark a delivery as delivered until the backend verifies it.
+- Money is stored as integer MAD centimes (`1 MAD = 100 centimes`).
+- French is the default language; English and Arabic (RTL) are supported.
+- Preserve the Room database identity, schema versions, and migrations.
 
-Run the full JVM + Robolectric unit and UI test suite with:
+## Build
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+## Tests
 
 ```bash
 ./gradlew :app:testDebugUnitTest
 ```
-
-## Package Structure
-
-All Kotlin source files live under `app/src/main/java/com/example/`:
-
-- `MainActivity.kt` — App entry point, edge-to-edge host, navigation bar, and top-level wiring.
-- `navigation/` — Route definitions (`RiderRoutes`).
-- `i18n/` — Localization strings and RTL/LTR language support (EN, FR, AR).
-- `util/` — Validation helpers (e.g., phone normalization).
-- `data/`
-  - `config/` — App configuration such as optional support phone (`SupportConfig`).
-  - `demo/` — Demo Mode controller and simulated verification wiring.
-  - `local/` — Room database (`awideg_rider_db`), DAOs, entities, legacy importer, and DataStore preferences.
-  - `location/` — Android `LocationManager` provider implementation.
-  - `mock/` — Demo/fixture templates (`LocalSimulationOffers`, `SharedNotificationFixtures`).
-  - `model/` — Shared and rider data models.
-  - `network/` — Connectivity monitoring and safe remote image/tile fetching.
-  - `repository/` — Repository implementations (`AwidegRepository`, dispatch, verification, earnings).
-  - `sync/` — Local outbox queue for future backend synchronization.
-- `domain/`
-  - `DeliveryLifecycleEngine.kt` — Delivery state transition rules.
-  - `EarningsCalculator.kt` — Earnings and COD aggregation logic.
-  - `NotificationPreferencesPolicy.kt` — Notification filtering rules.
-  - `OfferExpirationEvaluator.kt` — Offer expiration rules.
-  - `location/`, `repository/`, `verification/` — Domain contracts and gateways.
-- `ui/`
-  - `components/` — Reusable Compose components (map, banners, COD input, location permission UI, notifications sheet).
-  - `screens/` — Welcome, Home, Deliveries, Delivery Verification, Earnings, and Profile/Settings screens.
-  - `theme/` — Material 3 theme, colors, shapes, and typography.
-  - `viewmodel/` — `AwidegViewModel` and `RiderViewModel`.
