@@ -171,7 +171,7 @@ class RiderDatabaseIsolationAndMigrationTest {
     @Test
     fun `fresh Rider setup operates independently without creating legacy awideg database`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
         val vm = AwidegViewModel(app)
         @Suppress("OPT_IN_USAGE")
         val job = GlobalScope.launch(Dispatchers.Main.immediate) { vm.uiState.collect {} }
@@ -192,7 +192,7 @@ class RiderDatabaseIsolationAndMigrationTest {
         assertTrue(legacyFile.exists())
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         // Legacy file is never deleted or wiped
         assertTrue(legacyFile.exists())
@@ -226,7 +226,7 @@ class RiderDatabaseIsolationAndMigrationTest {
 
         RiderDatabase.resetForTesting()
         val repoAfterRestart = AwidegRepository(app)
-        repoAfterRestart.seedInitialDataIfNeeded(seedFixtures = true)
+        repoAfterRestart.seedInitialDataIfNeeded()
         assertTrue(repoAfterRestart.notifications.first().isEmpty())
         assertTrue(RiderDatabase.getInstance(app).riderDao().observeNotifications().first().isEmpty())
     }
@@ -238,7 +238,7 @@ class RiderDatabaseIsolationAndMigrationTest {
         val legacyFile = app.getDatabasePath(LegacyDatabaseImporter.LEGACY_DATABASE_NAME)
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         assertTrue(legacyFile.exists())
         val notifications = repo.notifications.first()
@@ -256,7 +256,7 @@ class RiderDatabaseIsolationAndMigrationTest {
         createLegacyV7Database(app, includeNotifications = true)
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         assertTrue(repo.notifications.first().isEmpty())
         assertTrue(RiderDatabase.getInstance(app).riderDao().observeNotifications().first().isEmpty())
