@@ -13,7 +13,8 @@ data class QrVerificationRequest(
     val orderNumber: String,
     val parsedToken: String,
     val idempotencyKey: String,
-    val requestedAtMillis: Long
+    val requestedAtMillis: Long,
+    val cashCollectedCentimes: Long? = null
 )
 
 data class OtpVerificationRequest(
@@ -21,7 +22,8 @@ data class OtpVerificationRequest(
     val orderNumber: String,
     val otpCode: String,
     val idempotencyKey: String,
-    val requestedAtMillis: Long
+    val requestedAtMillis: Long,
+    val cashCollectedCentimes: Long? = null
 )
 
 data class PendingVerificationCheckRequest(
@@ -37,7 +39,8 @@ data class ExceptionalDeliveryRequest(
     val reason: ExceptionalDeliveryReason,
     val note: String?,
     val idempotencyKey: String,
-    val reportedAtMillis: Long
+    val reportedAtMillis: Long,
+    val cashCollectedCentimes: Long? = null
 )
 
 sealed interface VerificationGatewayOutcome {
@@ -53,6 +56,7 @@ sealed interface VerificationGatewayOutcome {
     data class InvalidOtp(val remainingAttempts: Int? = null) : VerificationGatewayOutcome
     data object OtpExpired : VerificationGatewayOutcome
     data object OtpAttemptsExceeded : VerificationGatewayOutcome
+    data object AttemptNotReceived : VerificationGatewayOutcome
     data class PendingOnServer(val message: String? = null) : VerificationGatewayOutcome
     data class NetworkError(
         val isOffline: Boolean,
