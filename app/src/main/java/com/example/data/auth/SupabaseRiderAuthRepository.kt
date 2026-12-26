@@ -55,6 +55,10 @@ class SupabaseRiderAuthRepository(
     internal val supabaseClient: SupabaseClient
         get() = client
 
+    /** Returns only the current authenticated access token; refresh lifecycle remains owned by Supabase Auth. */
+    internal fun currentAccessTokenOrNull(): String? =
+        client.auth.currentSessionOrNull()?.accessToken
+
     override fun currentSession(): Flow<RiderSessionState> =
         client.auth.sessionStatus.map { status ->
             when (status) {
