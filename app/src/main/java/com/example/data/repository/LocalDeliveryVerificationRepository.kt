@@ -172,7 +172,8 @@ class LocalDeliveryVerificationRepository(
                     orderNumber = activeDelivery.orderNumber,
                     parsedToken = parsed.token,
                     idempotencyKey = idempotencyKey,
-                    requestedAtMillis = now
+                    requestedAtMillis = now,
+                    cashCollectedCentimes = activeDelivery.reportedCashCollectedCentimes
                 )
             )
         }
@@ -249,7 +250,8 @@ class LocalDeliveryVerificationRepository(
                     orderNumber = activeDelivery.orderNumber,
                     otpCode = normalizedCode,
                     idempotencyKey = idempotencyKey,
-                    requestedAtMillis = now
+                    requestedAtMillis = now,
+                    cashCollectedCentimes = activeDelivery.reportedCashCollectedCentimes
                 )
             )
         }
@@ -466,7 +468,8 @@ class LocalDeliveryVerificationRepository(
                     reason = entry.reason,
                     note = entry.sanitizedNote,
                     idempotencyKey = entry.idempotencyKey,
-                    reportedAtMillis = entry.createdAtMillis
+                    reportedAtMillis = entry.createdAtMillis,
+                    cashCollectedCentimes = deliveryEntity.toActiveDelivery()?.reportedCashCollectedCentimes
                 )
             )
         }
