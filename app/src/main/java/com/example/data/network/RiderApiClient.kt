@@ -161,7 +161,7 @@ class RiderApiClient(
         if (input.speedMetersPerSecond != null && (!input.speedMetersPerSecond.isFinite() || input.speedMetersPerSecond !in 0.0..100.0)) {
             return invalid("Location speed is out of range.")
         }
-        if (input.recordedAtIso != null && runCatching { java.time.Instant.parse(input.recordedAtIso) }.isFailure) {
+        if (input.recordedAtIso != null && !ISO_INSTANT_PATTERN.matches(input.recordedAtIso)) {
             return invalid("Location timestamp must be an ISO-8601 instant.")
         }
         val body = JSONObject()
@@ -255,5 +255,6 @@ class RiderApiClient(
     companion object {
         private const val MAX_RESPONSE_BYTES = 1_048_576
         private val UUID_PATTERN = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
+        private val ISO_INSTANT_PATTERN = Regex("""^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$""")
     }
 }
