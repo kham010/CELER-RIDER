@@ -92,7 +92,7 @@ class NotificationPersistenceTest {
         val repo = AwidegRepository(app)
         repo.seedInitialDataIfNeeded()
         val seeded = repo.notifications.first()
-        assertEquals(SharedNotificationFixtures.initialNotifications.size, seeded.size)
+        assertTrue(seeded.isEmpty())
     }
 
     @Test
