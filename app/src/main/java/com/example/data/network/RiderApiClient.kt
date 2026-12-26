@@ -210,7 +210,7 @@ class RiderApiClient(
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val raw = stream?.use { readBounded(it, MAX_RESPONSE_BYTES) }.orEmpty()
-            val json = if (raw.isBlank()) JSONObject() else runCatching { JSONObject(raw) }.getOrNull()
+            val json = if (raw.isBlank() || raw.trim() == "null") JSONObject() else runCatching { JSONObject(raw) }.getOrNull()
             if (status in 200..299) {
                 if (json == null) RiderApiResult.Failure(status, "The server returned an invalid response.")
                 else RiderApiResult.Success(json, status)
