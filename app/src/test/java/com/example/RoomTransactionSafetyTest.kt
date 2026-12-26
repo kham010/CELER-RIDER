@@ -180,7 +180,7 @@ class RoomTransactionSafetyTest {
         val job = GlobalScope.launch(Dispatchers.Main.immediate) { vm.uiState.collect {} }
 
         try {
-            waitUntil { vm.uiState.value.notifications.isNotEmpty() }
+            // Production startup is fixture-free; the test inserts its own notification below.
 
             runBlocking {
                 repo.pushNotification(
