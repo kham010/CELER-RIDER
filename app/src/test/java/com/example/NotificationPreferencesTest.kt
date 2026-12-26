@@ -87,7 +87,7 @@ class NotificationPreferencesTest {
     }
 
     private suspend fun seedTestNotifications(repo: AwidegRepository) {
-        repo.seedInitialDataIfNeeded()seedTestNotifications(repo)
+        repo.seedInitialDataIfNeeded()
         SharedNotificationFixtures.initialNotifications.forEach { repo.pushNotification(it) }
     }
 
