@@ -1,8 +1,11 @@
 package com.example.data.repository
 
 import android.content.Context
+import com.example.BuildConfig
 import androidx.annotation.VisibleForTesting
 import com.example.data.auth.RiderAuthServiceProvider
+import com.example.data.auth.SupabaseRiderAccessTokenProvider
+import com.example.data.auth.SupabaseRiderAuthRepository
 import com.example.data.demo.DemoModeController
 import com.example.data.dispatch.SupabaseDispatchGateway
 import com.example.data.dispatch.SupabaseDispatchRealtimeSource
@@ -11,9 +14,11 @@ import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
 import com.example.data.mock.LocalOfferDataSource
 import com.example.data.network.AndroidConnectivityObserver
+import com.example.data.network.RiderApiClient
 import com.example.data.network.ConnectivityObserver
 import com.example.data.sync.ExceptionalOutboxSyncScheduler
 import com.example.data.sync.WorkManagerExceptionalOutboxSyncScheduler
+import com.example.data.verification.RiderHttpDeliveryVerificationGateway
 import com.example.domain.repository.DeliveryVerificationRepository
 import com.example.domain.repository.RiderDispatchRepository
 import com.example.domain.repository.RiderEarningsRepository
@@ -158,6 +163,20 @@ object RiderServiceProvider {
     ): DeliveryVerificationRepository {
         val appContext = context.applicationContext
         val database = RiderDatabase.getInstance(appContext)
+        val configuredHttpGateway = BuildConfig.CELER_API_BASE_URL.trim()
+            .takeIf { it.isNotBlank() && it.startsWith("https://", ignoreCase = true) && it.length <= 512 && it.none { char -> char.isWhitespace() } }
+            ?.let { baseUrl ->
+                (RiderAuthServiceProvider.getRepository() as? SupabaseRiderAuthRepository)?.let { authRepository ->
+                    RiderHttpDeliveryVerificationGateway(
+                        api = RiderApiClient(
+                            baseUrl = baseUrl,
+                            tokenProvider = SupabaseRiderAccessTokenProvider(authRepository)
+                        ),
+                        isOnlineProvider = isOnlineProvider,
+                        clock = clock
+                    )
+                }
+            }
         val resolvedGateway = gateway ?: if (enableDemoModeSwitch && allowDemoMode) {
             val preferencesManager = PreferencesManager(appContext, allowDemoMode = allowDemoMode)
             DemoModeController.createSwitchableGateway(
@@ -167,7 +186,7 @@ object RiderServiceProvider {
                 allowDemoMode = allowDemoMode
             )
         } else {
-            UnwiredBackendVerificationGateway(isOnlineProvider)
+            configuredHttpGateway ?: UnwiredBackendVerificationGateway(isOnlineProvider)
         }
         val pendingSyncCallback = onOutboxPendingSync ?: run {
             val scheduler = createOutboxSyncScheduler(appContext)

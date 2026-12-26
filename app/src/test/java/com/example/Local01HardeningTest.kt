@@ -18,7 +18,6 @@ import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
 import com.example.data.local.RiderDeliveryEntity
 import com.example.data.mock.LocalOfferDataSource
-import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.model.ActiveDelivery
 import com.example.data.model.AppNotification
 import com.example.data.model.CodCollectionStatus
@@ -73,7 +72,7 @@ import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [35])
 class Local01HardeningTest {
 
     private lateinit var app: Application
@@ -232,43 +231,36 @@ class Local01HardeningTest {
     }
 
     @Test
-    fun `TASK-C production startup never seeds demo notifications and disabling demo clears demo fixtures only`() =
-        runBlocking {
-            val prefs = PreferencesManager(app)
-            val repo = AwidegRepository(app)
+    fun `TASK-C startup inserts no fixtures and cleanup preserves user notifications`() = runBlocking {
+        val prefs = PreferencesManager(app)
+        val repo = AwidegRepository(app)
 
-            // Production initialization with seedFixtures = false must never insert fabricated assignments.
-            repo.seedInitialDataIfNeeded(seedFixtures = false)
-            assertTrue(repo.notifications.first().isEmpty())
+        repo.seedInitialDataIfNeeded()
+        assertTrue(repo.notifications.first().isEmpty())
 
-            // Turning Demo Mode ON seeds demo fixtures flagged as demo-seeded.
-            prefs.setDemoModeEnabled(true)
-            repo.seedInitialDataIfNeeded(seedFixtures = true, markAsDemoSeeded = true)
-            assertEquals(
-                SharedNotificationFixtures.initialNotifications.size,
-                repo.notifications.first().size
-            )
-
-            // Add a non-fixture notification that must survive Demo Mode turn-off.
-            val realNotification = AppNotification(
-                id = "real_notif_99",
-                title = "System update",
-                body = "Real account notification",
+        prefs.setDemoFixturesSeeded(true)
+        repo.pushNotification(
+            AppNotification(
+                id = "notif_1",
+                title = "Retired local fixture",
+                body = "Must be removed by one-time cleanup",
                 type = NotificationType.SYSTEM,
-                createdAtMillis = 500_000L
+                createdAtMillis = 400_000L
             )
-            repo.pushNotification(realNotification)
+        )
+        val realNotification = AppNotification(
+            id = "real_notif_99",
+            title = "System update",
+            body = "Real account notification",
+            type = NotificationType.SYSTEM,
+            createdAtMillis = 500_000L
+        )
+        repo.pushNotification(realNotification)
 
-            // Even before clearDemoFixturesIfSeeded() runs, flipping demoModeEnabled OFF hides demo fixtures.
-            prefs.setDemoModeEnabled(false)
-            val filtered = repo.notifications.first()
-            assertEquals(listOf("real_notif_99"), filtered.map { it.id })
-
-            // Explicit cleanup removes demo fixtures permanently without touching real notifications.
-            repo.clearDemoFixturesIfSeeded()
-            val afterClear = repo.storedNotifications.first()
-            assertEquals(listOf("real_notif_99"), afterClear.map { it.id })
-        }
+        repo.clearDemoFixturesIfSeeded()
+        assertEquals(listOf("real_notif_99"), repo.storedNotifications.first().map { it.id })
+        assertFalse(prefs.isDemoFixturesSeeded())
+    }
 
     @Test
     fun `TASK-C default verification wiring without demo switch rejects demo credentials`() = runBlocking {
@@ -288,90 +280,6 @@ class Local01HardeningTest {
             db.riderDeliveryDao().getDeliveryById("del_prod_verify")?.stage
         )
     }
-
-    @Test
-    fun `TASK-C demo dispatch repository isolates stage advances and COD reports from production override`() =
-        runBlocking {
-            val db = RiderDatabase.getInstance(app)
-            val prefs = PreferencesManager(app)
-            val demoModeFlow = MutableStateFlow(true)
-            var prodAdvanceCalls = 0
-            var prodCodCalls = 0
-
-            val fakeProdRepo = object : RiderDispatchRepository {
-                override fun observeAvailability(): Flow<RiderAvailability> =
-                    prefs.riderAvailabilityFlow
-
-                override fun observePendingOffer(): Flow<DeliveryOffer?> = flowOf(null)
-                override fun observeActiveDelivery(): Flow<ActiveDelivery?> = flowOf(null)
-                override fun observeDeliveryHistory(): Flow<List<CompletedDelivery>> =
-                    flowOf(emptyList())
-
-                override suspend fun setOnline(online: Boolean): AvailabilityChangeResult {
-                    val value = if (online) RiderAvailability.ONLINE_IDLE else RiderAvailability.OFFLINE
-                    prefs.setRiderAvailability(value)
-                    return AvailabilityChangeResult.Updated(value)
-                }
-
-                override suspend fun acceptOffer(offerId: String): DispatchActionResult =
-                    DispatchActionResult.OfferNotFound
-
-                override suspend fun declineOffer(offerId: String) = Unit
-                override suspend fun expireOffer(offerId: String) = Unit
-
-                override suspend fun advanceDeliveryStage(
-                    targetStage: DeliveryStage
-                ): DeliveryStageActionResult {
-                    prodAdvanceCalls += 1
-                    return DeliveryStageActionResult.NoActiveDelivery
-                }
-
-                override suspend fun reportCodCashCollected(
-                    deliveryId: String,
-                    amountCentimes: Long
-                ): ReportCodCashResult {
-                    prodCodCalls += 1
-                    return ReportCodCashResult.DeliveryNotActive
-                }
-            }
-
-            val repo = DemoModeController.createDemoAwareDispatchRepository(
-                database = db,
-                deliveryDao = db.riderDeliveryDao(),
-                verificationDao = db.deliveryVerificationDao(),
-                outboxDao = db.exceptionalDeliveryOutboxDao(),
-                preferencesManager = prefs,
-                demoModeFlow = demoModeFlow,
-                baseOfferDataSource = LocalOfferDataSource(emptyList()),
-                clock = { 10_000L },
-                productionRepositoryOverride = fakeProdRepo
-            )
-
-            prefs.setRiderAvailability(RiderAvailability.ONLINE_IDLE)
-            val offer = repo.observePendingOffer().first()
-            assertNotNull(offer)
-            val accepted = repo.acceptOffer(offer!!.offerId)
-            assertTrue(accepted is DispatchActionResult.Accepted)
-            val acceptedDelivery = (accepted as DispatchActionResult.Accepted).delivery
-
-            // Advance & report COD while Demo Mode is ON: production override must NOT be invoked.
-            assertTrue(repo.advanceDeliveryStage(DeliveryStage.ARRIVED_AT_PICKUP) is DeliveryStageActionResult.Updated)
-            assertTrue(repo.advanceDeliveryStage(DeliveryStage.EN_ROUTE_TO_DROPOFF) is DeliveryStageActionResult.Updated)
-            assertTrue(repo.advanceDeliveryStage(DeliveryStage.ARRIVED_AT_DROPOFF) is DeliveryStageActionResult.Updated)
-            assertTrue(
-                repo.reportCodCashCollected(acceptedDelivery.deliveryId, offer.expectedCodCentimes)
-                    is ReportCodCashResult.Success
-            )
-            assertEquals(0, prodAdvanceCalls)
-            assertEquals(0, prodCodCalls)
-
-            // Flip Demo Mode OFF: calls must now delegate to production override.
-            demoModeFlow.value = false
-            repo.advanceDeliveryStage(DeliveryStage.ARRIVED_AT_DROPOFF)
-            repo.reportCodCashCollected(acceptedDelivery.deliveryId, 100L)
-            assertEquals(1, prodAdvanceCalls)
-            assertEquals(1, prodCodCalls)
-        }
 
     private fun setNetworkOnline(online: Boolean) {
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

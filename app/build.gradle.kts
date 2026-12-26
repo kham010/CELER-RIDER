@@ -20,6 +20,15 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    // Public API origin is supplied by the deployment environment; no domain is assumed.
+    val celerApiBaseUrl = providers.gradleProperty("CELER_API_BASE_URL")
+      .orElse(providers.environmentVariable("CELER_API_BASE_URL"))
+      .getOrElse("")
+      .trim()
+      .replace("\\", "\\\\")
+      .replace("\"", "\\\"")
+    buildConfigField("String", "CELER_API_BASE_URL", "\"$celerApiBaseUrl\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

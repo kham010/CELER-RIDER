@@ -87,6 +87,21 @@ interface RiderDeliveryDao {
     @Query(
         """
         UPDATE rider_deliveries
+        SET stage = :stage,
+            completedAtMillis = CASE WHEN :stage = 'DELIVERED' THEN :serverNowMillis ELSE completedAtMillis END,
+            cancelledAtMillis = CASE WHEN :stage = 'CANCELLED' THEN :serverNowMillis ELSE cancelledAtMillis END
+        WHERE deliveryId = :deliveryId AND stage = 'ARRIVED_AT_DROPOFF'
+        """
+    )
+    suspend fun applyServerExceptionalResolution(
+        deliveryId: String,
+        stage: com.example.data.model.DeliveryStage,
+        serverNowMillis: Long
+    ): Int
+
+    @Query(
+        """
+        UPDATE rider_deliveries
         SET reportedCashCollectedCentimes = :amountCentimes,
             codCollectionStatus = :status
         WHERE deliveryId = :deliveryId

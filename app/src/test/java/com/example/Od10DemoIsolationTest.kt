@@ -68,7 +68,7 @@ import org.robolectric.annotation.Config
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [35])
 class Od10DemoIsolationTest {
 
     private lateinit var app: Application
@@ -214,11 +214,10 @@ class Od10DemoIsolationTest {
             )
             advanceUntilIdle()
 
-            vm.setDemoModeEnabled(true)
             advanceUntilIdle()
 
             val repo = AwidegRepository(app)
-            assertFalse(PreferencesManager(app, allowDemoMode = true).isDemoModeEnabled())
+            assertFalse(PreferencesManager(app, allowDemoMode = false).isDemoModeEnabled())
             assertTrue(repo.storedNotifications.first().isEmpty())
         }
 

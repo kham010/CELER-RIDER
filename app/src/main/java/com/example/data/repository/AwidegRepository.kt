@@ -1,7 +1,6 @@
 package com.example.data.repository
 
 import android.content.Context
-import androidx.room.withTransaction
 import com.example.data.local.LegacyDatabaseImporter
 import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
@@ -53,22 +52,15 @@ class AwidegRepository internal constructor(
         clearDemoFixturesIfSeeded()
         prefs.setDemoModeEnabled(false)
 
-        val deliveryDao = database.riderDeliveryDao()
-        val verificationDao = database.deliveryVerificationDao()
-        val outboxDao = database.exceptionalDeliveryOutboxDao()
-        database.withTransaction {
-            val simulatedDeliveries = deliveryDao.getByOrderNumbers(listOf("SIM-101", "SIM-102"))
-            simulatedDeliveries.forEach { delivery ->
-                verificationDao.deleteByDeliveryId(delivery.deliveryId)
-                outboxDao.deleteByDeliveryId(delivery.deliveryId)
-                deliveryDao.deleteByDeliveryId(delivery.deliveryId)
-            }
-        }
+        // Do not infer demo ownership from an order number. Existing delivery rows may be
+        // user-owned; preserve them unless a future migration can identify fixture IDs exactly.
     }
 
     suspend fun clearDemoFixturesIfSeeded() {
         if (!prefs.isDemoFixturesSeeded()) return
-        listOf("notif_1", "notif_3").forEach(dao::deleteNotification)
+        listOf("notif_1", "notif_3").forEach { notificationId ->
+            dao.deleteNotification(notificationId)
+        }
         prefs.setDemoFixturesSeeded(false)
     }
 
