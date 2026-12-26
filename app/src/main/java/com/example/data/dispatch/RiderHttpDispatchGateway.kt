@@ -11,7 +11,10 @@ import com.example.domain.dispatch.DispatchGateway
 import com.example.domain.dispatch.DispatchResult
 import com.example.domain.dispatch.ServerActiveDeliverySnapshot
 import com.example.domain.dispatch.ServerOfferSnapshot
-import java.time.Instant
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import org.json.JSONObject
 
 /**
@@ -29,7 +32,7 @@ class RiderHttpDispatchGateway(
             is RiderApiResult.Success -> runCatching {
                 val offers = result.value.optJSONArray("offers")
                     ?: throw IllegalArgumentException("Missing offers array.")
-                val serverNow = Instant.parse(result.value.getString("server_now")).toEpochMilli()
+                val serverNow = parseIsoEpochMillis(result.value.getString("server_now"))
                 val first = offers.optJSONObject(0)
                 first?.let { ServerOfferSnapshot(it.toOffer(), serverNow) }
             }.fold(
@@ -119,10 +122,27 @@ class RiderHttpDispatchGateway(
             expectedCodCentimes = if (payment == DeliveryPaymentType.CASH_ON_DELIVERY) optLong("expected_cod_centimes") else 0L,
             itemCount = optInt("item_count"),
             itemSummary = optString("item_summary"),
-            createdAtMillis = Instant.parse(getString("created_at")).toEpochMilli(),
-            expiresAtMillis = Instant.parse(getString("expires_at")).toEpochMilli(),
+            createdAtMillis = parseIsoEpochMillis(getString("created_at")),
+            expiresAtMillis = parseIsoEpochMillis(getString("expires_at")),
             deliveryNotes = optionalString("delivery_notes")
         )
+    }
+
+    private fun parseIsoEpochMillis(raw: String): Long {
+        val normalized = raw.replace(
+            Regex("""\\.(\\d{1,3})\\d*(?=Z|[+-]\\d{2}:\\d{2}$)""")
+        ) { match -> "." + match.groupValues[1].padEnd(3, '0') }
+        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX")
+        for (pattern in patterns) {
+            val formatter = SimpleDateFormat(pattern, Locale.US).apply {
+                isLenient = false
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+            val position = ParsePosition(0)
+            val parsed = formatter.parse(normalized, position)
+            if (parsed != null && position.index == normalized.length) return parsed.time
+        }
+        throw IllegalArgumentException("Invalid server timestamp.")
     }
 
     private fun JSONObject.optionalString(key: String): String? =
