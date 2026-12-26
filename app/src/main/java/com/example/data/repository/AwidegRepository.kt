@@ -68,7 +68,9 @@ class AwidegRepository internal constructor(
 
     suspend fun clearDemoFixturesIfSeeded() {
         if (!prefs.isDemoFixturesSeeded()) return
-        listOf("notif_1", "notif_3").forEach(dao::deleteNotification)
+        listOf("notif_1", "notif_3").forEach { notificationId ->
+            dao.deleteNotification(notificationId)
+        }
         prefs.setDemoFixturesSeeded(false)
     }
 
