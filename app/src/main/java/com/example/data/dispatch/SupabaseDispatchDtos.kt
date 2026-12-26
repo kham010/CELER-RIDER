@@ -201,8 +201,8 @@ fun mapDispatchErrorText(message: String?): DispatchError {
     val normalized = message.orEmpty().lowercase()
     return when {
         "already_has_active_delivery" in normalized -> DispatchError.ALREADY_HAS_ACTIVE_DELIVERY
-        "rider_not_active" in normalized -> DispatchError.RIDER_NOT_ACTIVE
-        "unauthenticated" in normalized -> DispatchError.UNAUTHENTICATED
+        "rider_not_active" in normalized || "active_rider_required" in normalized -> DispatchError.RIDER_NOT_ACTIVE
+        "unauthenticated" in normalized || "authentication is required" in normalized || "authentication_required" in normalized -> DispatchError.UNAUTHENTICATED
         "offer_not_pending" in normalized -> DispatchError.OFFER_NOT_PENDING
         "offer_not_found" in normalized -> DispatchError.OFFER_NOT_FOUND
         "offer_expired" in normalized -> DispatchError.OFFER_EXPIRED
