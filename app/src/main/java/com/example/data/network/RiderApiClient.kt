@@ -64,8 +64,8 @@ data class RiderDeliveryException(
 }
 
 /**
- * Thin HTTP layer only. Server DTOs remain JSONObject until explicit mapping is added,
- * preserving the platform's response envelopes and integer MAD-centime values.
+ * Thin HTTP layer. RiderHttpDispatchGateway maps the dispatch endpoints while preserving
+ * server envelopes, verified transitions and integer MAD-centime values.
  */
 class RiderApiClient(
     baseUrl: String,
