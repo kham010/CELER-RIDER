@@ -43,6 +43,11 @@ data class ExceptionalDeliveryRequest(
     val cashCollectedCentimes: Long? = null
 )
 
+sealed interface ExceptionalResolutionOutcome {
+    data class Resolved(val deliveryStage: String, val serverNowMillis: Long) : ExceptionalResolutionOutcome
+    data object Pending : ExceptionalResolutionOutcome
+}
+
 sealed interface VerificationGatewayOutcome {
     data class Verified(
         val serverConfirmationId: String,
@@ -79,6 +84,9 @@ interface DeliveryVerificationGateway {
     suspend fun reportExceptionalDelivery(
         request: ExceptionalDeliveryRequest
     ): VerificationGatewayOutcome
+
+    suspend fun getExceptionalResolution(deliveryId: String): ExceptionalResolutionOutcome =
+        ExceptionalResolutionOutcome.Pending
 }
 
 /**
@@ -107,6 +115,9 @@ class UnwiredBackendVerificationGateway(
         isOffline = !isOnlineProvider(),
         retryable = true
     )
+
+    override suspend fun getExceptionalResolution(deliveryId: String): ExceptionalResolutionOutcome =
+        ExceptionalResolutionOutcome.Pending
 
     override suspend fun reportExceptionalDelivery(
         request: ExceptionalDeliveryRequest
