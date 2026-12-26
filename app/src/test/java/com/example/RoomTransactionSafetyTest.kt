@@ -174,7 +174,7 @@ class RoomTransactionSafetyTest {
     fun `Rider ViewModel and repository keep notification and preference state consistent across Room operations`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = AwidegRepository(app)
-        runBlocking { repo.seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { repo.seedInitialDataIfNeeded() }
         val vm = AwidegViewModel(app)
         @Suppress("OPT_IN_USAGE")
         val job = GlobalScope.launch(Dispatchers.Main.immediate) { vm.uiState.collect {} }
@@ -202,7 +202,7 @@ class RoomTransactionSafetyTest {
             waitUntil { vm.uiState.value.notifications.isEmpty() }
 
             runBlocking {
-                repo.seedInitialDataIfNeeded(seedFixtures = true)
+                repo.seedInitialDataIfNeeded()
                 assertTrue(repo.notifications.first().isEmpty())
             }
         } finally {
