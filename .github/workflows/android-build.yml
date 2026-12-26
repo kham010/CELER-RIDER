@@ -52,3 +52,14 @@ jobs:
 
       - name: Build debug APK and run unit tests
         run: ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug :app:testDebugUnitTest
+
+      - name: Upload Android test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
