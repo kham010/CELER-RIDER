@@ -28,6 +28,11 @@ object RiderAuthServiceProvider {
         }
     }
 
+    internal fun getSupabaseAuthRepositoryOrNull(): SupabaseRiderAuthRepository? {
+        if (testingOverride != null) return null
+        return (defaultRepository ?: getRepository()) as? SupabaseRiderAuthRepository
+    }
+
     internal fun getSharedSupabaseClientOrNull(): SupabaseClient? {
         if (testingOverride != null) return null
         val repo = defaultRepository as? SupabaseRiderAuthRepository ?: return null
