@@ -103,7 +103,7 @@ class NotificationManagementUiTest {
     @Test
     fun `NotificationsSheet preserves read and unread behavior while deleting one notification persists across restart`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
         val vm1 = createManagedViewModel(app)
 
         composeRule.setContent {
@@ -181,7 +181,7 @@ class NotificationManagementUiTest {
     @Test
     fun `NotificationsSheet clear-all cancellation keeps items and confirmation clears permanently across restart`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
         val vm1 = createManagedViewModel(app)
 
         composeRule.setContent {
@@ -233,7 +233,7 @@ class NotificationManagementUiTest {
             waitUntil { runBlocking { PreferencesManager(app).isNotificationsClearedByUser() } }
             runBlocking {
                 val repo = AwidegRepository(app)
-                repo.seedInitialDataIfNeeded(seedFixtures = true)
+                repo.seedInitialDataIfNeeded()
                 assertTrue(repo.notifications.first().isEmpty())
             }
             shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
@@ -248,7 +248,7 @@ class NotificationManagementUiTest {
     @Test
     fun `ProfileSettingsScreen opens NotificationsSheet wired to delete while respecting order notification preference`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
         val vm = createManagedViewModel(app)
 
         composeRule.setContent {
