@@ -764,6 +764,21 @@ class LocalDeliveryVerificationRepository(
                     )
                 }
 
+                VerificationGatewayOutcome.AttemptNotReceived -> {
+                    // The status endpoint authoritatively confirmed that this idempotency key
+                    // never reached the server, so the rider may safely present a fresh proof.
+                    val rejected = pendingRecord.copy(
+                        status = DeliveryVerificationStatus.REJECTED,
+                        failureReason = VerificationFailureReason.NETWORK_UNAVAILABLE,
+                        updatedAtMillis = now
+                    )
+                    verificationDao.upsert(rejected.toEntity())
+                    DeliveryVerificationActionResult.Rejected(
+                        rejected,
+                        VerificationFailureReason.NETWORK_UNAVAILABLE
+                    )
+                }
+
                 is VerificationGatewayOutcome.PendingOnServer -> {
                     val stillPending = pendingRecord.copy(
                         status = DeliveryVerificationStatus.PENDING_SERVER_ACK,
