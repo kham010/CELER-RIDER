@@ -188,7 +188,7 @@ class NotificationManagementUiTest {
     @Test
     fun `NotificationsSheet clear-all cancellation keeps items and confirmation clears permanently across restart`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
+        runBlocking { seedTestNotifications(app) }
         val vm1 = createManagedViewModel(app)
 
         composeRule.setContent {
@@ -255,7 +255,7 @@ class NotificationManagementUiTest {
     @Test
     fun `ProfileSettingsScreen opens NotificationsSheet wired to delete while respecting order notification preference`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
+        runBlocking { seedTestNotifications(app) }
         val vm = createManagedViewModel(app)
 
         composeRule.setContent {
