@@ -1,9 +1,13 @@
 package com.example.data.repository
 
+import com.example.BuildConfig
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.example.data.auth.RiderAuthServiceProvider
+import com.example.data.auth.SupabaseRiderAccessTokenProvider
+import com.example.data.auth.SupabaseRiderAuthRepository
 import com.example.data.demo.DemoModeController
+import com.example.data.dispatch.RiderHttpDispatchGateway
 import com.example.data.dispatch.SupabaseDispatchGateway
 import com.example.data.dispatch.SupabaseDispatchRealtimeSource
 import com.example.data.dispatch.SupabaseRiderDispatchRepository
@@ -11,6 +15,7 @@ import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
 import com.example.data.mock.LocalOfferDataSource
 import com.example.data.network.AndroidConnectivityObserver
+import com.example.data.network.RiderApiClient
 import com.example.data.network.ConnectivityObserver
 import com.example.data.sync.ExceptionalOutboxSyncScheduler
 import com.example.data.sync.WorkManagerExceptionalOutboxSyncScheduler
@@ -90,7 +95,13 @@ object RiderServiceProvider {
             database = database,
             deliveryDao = database.riderDeliveryDao(),
             preferencesManager = preferencesManager,
-            gateway = SupabaseDispatchGateway(clientProvider),
+            gateway = RiderAuthServiceProvider.getSupabaseAuthRepositoryOrNull()?.let { authRepository ->
+                BuildConfig.CELER_API_BASE_URL.trim().takeIf { it.isNotBlank() }?.let { baseUrl ->
+                    RiderHttpDispatchGateway(
+                        RiderApiClient(baseUrl, SupabaseRiderAccessTokenProvider(authRepository))
+                    )
+                }
+            } ?: SupabaseDispatchGateway(clientProvider),
             realtimeSource = SupabaseDispatchRealtimeSource(clientProvider),
             scope = scope,
             isOnlineProvider = isOnlineProvider,
