@@ -238,7 +238,7 @@ class Local01HardeningTest {
             val repo = AwidegRepository(app)
 
             // Production initialization with seedFixtures = false must never insert fabricated assignments.
-            repo.seedInitialDataIfNeeded(seedFixtures = false)
+            repo.seedInitialDataIfNeeded()
             assertTrue(repo.notifications.first().isEmpty())
 
             // Turning Demo Mode ON seeds demo fixtures flagged as demo-seeded.
