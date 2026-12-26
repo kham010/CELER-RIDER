@@ -18,7 +18,6 @@ import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
 import com.example.data.local.RiderDeliveryEntity
 import com.example.data.mock.LocalOfferDataSource
-import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.model.ActiveDelivery
 import com.example.data.model.AppNotification
 import com.example.data.model.CodCollectionStatus
@@ -232,43 +231,36 @@ class Local01HardeningTest {
     }
 
     @Test
-    fun `TASK-C production startup never seeds demo notifications and disabling demo clears demo fixtures only`() =
-        runBlocking {
-            val prefs = PreferencesManager(app)
-            val repo = AwidegRepository(app)
+    fun `TASK-C startup inserts no fixtures and cleanup preserves user notifications`() = runBlocking {
+        val prefs = PreferencesManager(app)
+        val repo = AwidegRepository(app)
 
-            // Production initialization with seedFixtures = false must never insert fabricated assignments.
-            repo.seedInitialDataIfNeeded()
-            assertTrue(repo.notifications.first().isEmpty())
+        repo.seedInitialDataIfNeeded()
+        assertTrue(repo.notifications.first().isEmpty())
 
-            // Turning Demo Mode ON seeds demo fixtures flagged as demo-seeded.
-            prefs.setDemoModeEnabled(true)
-            repo.seedInitialDataIfNeeded(seedFixtures = true, markAsDemoSeeded = true)
-            assertEquals(
-                SharedNotificationFixtures.initialNotifications.size,
-                repo.notifications.first().size
-            )
-
-            // Add a non-fixture notification that must survive Demo Mode turn-off.
-            val realNotification = AppNotification(
-                id = "real_notif_99",
-                title = "System update",
-                body = "Real account notification",
+        prefs.setDemoFixturesSeeded(true)
+        repo.pushNotification(
+            AppNotification(
+                id = "notif_1",
+                title = "Retired local fixture",
+                body = "Must be removed by one-time cleanup",
                 type = NotificationType.SYSTEM,
-                createdAtMillis = 500_000L
+                createdAtMillis = 400_000L
             )
-            repo.pushNotification(realNotification)
+        )
+        val realNotification = AppNotification(
+            id = "real_notif_99",
+            title = "System update",
+            body = "Real account notification",
+            type = NotificationType.SYSTEM,
+            createdAtMillis = 500_000L
+        )
+        repo.pushNotification(realNotification)
 
-            // Even before clearDemoFixturesIfSeeded() runs, flipping demoModeEnabled OFF hides demo fixtures.
-            prefs.setDemoModeEnabled(false)
-            val filtered = repo.notifications.first()
-            assertEquals(listOf("real_notif_99"), filtered.map { it.id })
-
-            // Explicit cleanup removes demo fixtures permanently without touching real notifications.
-            repo.clearDemoFixturesIfSeeded()
-            val afterClear = repo.storedNotifications.first()
-            assertEquals(listOf("real_notif_99"), afterClear.map { it.id })
-        }
+        repo.clearDemoFixturesIfSeeded()
+        assertEquals(listOf("real_notif_99"), repo.storedNotifications.first().map { it.id })
+        assertFalse(prefs.isDemoFixturesSeeded())
+    }
 
     @Test
     fun `TASK-C default verification wiring without demo switch rejects demo credentials`() = runBlocking {
