@@ -130,7 +130,7 @@ class RiderHttpDispatchGateway(
 
     private fun parseIsoEpochMillis(raw: String): Long {
         val normalized = raw.replace(
-            Regex("""\\.(\\d{1,3})\\d*(?=Z|[+-]\\d{2}:\\d{2}$)""")
+            Regex("""\.(\d{1,3})\d*(?=Z|[+-]\d{2}:\d{2}$)""")
         ) { match -> "." + match.groupValues[1].padEnd(3, '0') }
         val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX")
         for (pattern in patterns) {
