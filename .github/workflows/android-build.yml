@@ -51,7 +51,19 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK and run unit tests
-        run: ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug :app:testDebugUnitTest
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Android build attempt $attempt/3"
+            if ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug :app:testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; retrying after transient dependency/network errors."
+              sleep 25
+            fi
+          done
+          exit 1
 
       - name: Upload Android test reports
         if: always()
