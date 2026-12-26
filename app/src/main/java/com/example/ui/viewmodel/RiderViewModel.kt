@@ -343,6 +343,12 @@ class RiderViewModel(
                     wasOnline = online
                     if (shouldRetry) {
                         runCatching { verificationRepository.retryPendingExceptionalReports() }
+                        val activeDeliveryId = uiState.value.activeDelivery?.deliveryId
+                        if (activeDeliveryId != null) {
+                            runCatching {
+                                verificationRepository.reconcileExceptionalResolution(activeDeliveryId)
+                            }
+                        }
                     }
                 }
             }
