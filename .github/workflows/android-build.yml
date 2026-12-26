@@ -51,4 +51,4 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build debug APK and run unit tests
-        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        run: ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug :app:testDebugUnitTest
