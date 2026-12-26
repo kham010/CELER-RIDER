@@ -105,7 +105,7 @@ class NotificationPreferencesTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = AwidegRepository(app)
         val dao = RiderDatabase.getInstance(app).riderDao()
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         repo.pushNotification(sampleOrderNotification("notif_ord_before"))
 
@@ -160,7 +160,7 @@ class NotificationPreferencesTest {
         assertTrue(SharedNotificationFixtures.initialNotifications.none { it.type == NotificationType.PROMO })
         assertFalse(NotificationPreferencesPolicy.isTypeEnabled(NotificationType.PROMO, prefs))
 
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
         val promoAttempt = AppNotification(
             id = "notif_promo_blocked",
             title = "Customer Promo",
@@ -191,7 +191,7 @@ class NotificationPreferencesTest {
     fun `system notifications stay active when order notifications toggle is disabled`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         val vm = AwidegViewModel(app)
         @Suppress("OPT_IN_USAGE")
@@ -228,7 +228,7 @@ class NotificationPreferencesTest {
     @Test
     fun `order notification preference persists across app restart and continues gating new events`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true)
+        AwidegRepository(app).seedInitialDataIfNeeded()
         val vm1 = AwidegViewModel(app)
         @Suppress("OPT_IN_USAGE")
         val job1 = GlobalScope.launch(Dispatchers.Main.immediate) { vm1.uiState.collect {} }
@@ -279,7 +279,7 @@ class NotificationPreferencesTest {
     @Test
     fun `ProfileSettingsScreen switch immediately toggles order notification preference`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
         val vm = AwidegViewModel(app)
 
         composeRule.setContent {
