@@ -1,5 +1,6 @@
 package com.example.data.network
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -181,6 +182,8 @@ class RiderApiClient(
     ): RiderApiResult<JSONObject> = withContext(Dispatchers.IO) {
         val token = try {
             tokenProvider.accessToken()?.trim()?.takeIf { it.isNotEmpty() && it.length <= 8192 }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         } ?: return@withContext RiderApiResult.Failure(
@@ -217,6 +220,8 @@ class RiderApiClient(
                     ?: "CELER API request failed ($status)."
                 RiderApiResult.Failure(status, message, status == 408 || status == 429 || status >= 500)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             RiderApiResult.Failure(
                 message = "Unable to reach CELER. Check the connection and try again.",
