@@ -164,7 +164,7 @@ object RiderServiceProvider {
         val appContext = context.applicationContext
         val database = RiderDatabase.getInstance(appContext)
         val configuredHttpGateway = BuildConfig.CELER_API_BASE_URL.trim()
-            .takeIf { it.isNotBlank() }
+            .takeIf { it.isNotBlank() && it.startsWith("https://", ignoreCase = true) && it.length <= 512 && it.none { char -> char.isWhitespace() } }
             ?.let { baseUrl ->
                 (RiderAuthServiceProvider.getRepository() as? SupabaseRiderAuthRepository)?.let { authRepository ->
                     RiderHttpDeliveryVerificationGateway(
