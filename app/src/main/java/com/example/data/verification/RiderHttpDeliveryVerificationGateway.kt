@@ -7,6 +7,7 @@ import com.example.data.network.RiderDeliveryVerification
 import com.example.domain.verification.DeliveryVerificationMethod
 import com.example.domain.verification.DeliveryVerificationGateway
 import com.example.domain.verification.ExceptionalDeliveryReason
+import com.example.domain.verification.ExceptionalResolutionOutcome
 import com.example.domain.verification.ExceptionalDeliveryRequest
 import com.example.domain.verification.OtpVerificationRequest
 import com.example.domain.verification.PendingVerificationCheckRequest
@@ -58,6 +59,25 @@ class RiderHttpDeliveryVerificationGateway(
         when (val result = api.getVerificationAttempt(request.deliveryId, request.idempotencyKey)) {
             is RiderApiResult.Failure -> result.toNetworkOutcome()
             is RiderApiResult.Success -> result.value.toVerificationOutcome(request.method)
+        }
+
+    override suspend fun getExceptionalResolution(deliveryId: String): ExceptionalResolutionOutcome =
+        when (val result = api.getDeliveryResolution(deliveryId)) {
+            is RiderApiResult.Failure -> ExceptionalResolutionOutcome.Pending
+            is RiderApiResult.Success -> {
+                val caseStatus = result.value.optString("caseStatus")
+                val stage = result.value.optString("deliveryStage")
+                val serverNow = result.value.optLong("serverNowMillis", 0L)
+                when (caseStatus) {
+                    "RESOLVED_DELIVERED" -> if (stage == "DELIVERED" && serverNow > 0L) {
+                        ExceptionalResolutionOutcome.Resolved(stage, serverNow)
+                    } else ExceptionalResolutionOutcome.Pending
+                    "RESOLVED_CANCELLED" -> if (stage == "CANCELLED" && serverNow > 0L) {
+                        ExceptionalResolutionOutcome.Resolved(stage, serverNow)
+                    } else ExceptionalResolutionOutcome.Pending
+                    else -> ExceptionalResolutionOutcome.Pending
+                }
+            }
         }
 
     override suspend fun reportExceptionalDelivery(
