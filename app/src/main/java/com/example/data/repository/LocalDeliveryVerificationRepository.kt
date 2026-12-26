@@ -23,6 +23,7 @@ import com.example.domain.verification.DeliveryVerificationStatus
 import com.example.domain.verification.ExceptionalDeliveryOutboxRecord
 import com.example.domain.verification.ExceptionalDeliveryReason
 import com.example.domain.verification.ExceptionalDeliveryRequest
+import com.example.domain.verification.ExceptionalResolutionOutcome
 import com.example.domain.verification.ExceptionalOutboxSyncStatus
 import com.example.domain.verification.OtpInputValidation
 import com.example.domain.verification.OtpVerificationRequest
@@ -447,6 +448,40 @@ class LocalDeliveryVerificationRepository(
         }
         return@withDeliveryLock dispatchExceptionalOutboxEntryLocked(entry)
     }
+
+    override suspend fun reconcileExceptionalResolution(deliveryId: String): Boolean =
+        withDeliveryLock(deliveryId) {
+            // Never ask the resolution endpoint for ordinary deliveries.
+            if (outboxDao.getByDeliveryId(deliveryId) == null) return@withDeliveryLock false
+            val current = deliveryDao.getDeliveryById(deliveryId)
+                ?: return@withDeliveryLock false
+            if (current.stage != DeliveryStage.ARRIVED_AT_DROPOFF) {
+                return@withDeliveryLock false
+            }
+            val outcome = safeGatewayCall {
+                gateway.getExceptionalResolution(deliveryId)
+            }
+            val resolved = outcome as? ExceptionalResolutionOutcome.Resolved
+                ?: return@withDeliveryLock false
+            val terminalStage = when (resolved.deliveryStage) {
+                "DELIVERED" -> DeliveryStage.DELIVERED
+                "CANCELLED" -> DeliveryStage.CANCELLED
+                else -> return@withDeliveryLock false
+            }
+            if (resolved.serverNowMillis <= 0L) return@withDeliveryLock false
+            database.withTransaction {
+                val latest = deliveryDao.getDeliveryById(deliveryId)
+                    ?: return@withTransaction false
+                if (latest.stage != DeliveryStage.ARRIVED_AT_DROPOFF) {
+                    return@withTransaction latest.stage == terminalStage
+                }
+                deliveryDao.applyServerExceptionalResolution(
+                    deliveryId = deliveryId,
+                    stage = terminalStage,
+                    serverNowMillis = resolved.serverNowMillis
+                ) == 1
+            }
+        }
 
     private suspend fun dispatchExceptionalOutboxEntryLocked(
         entry: ExceptionalDeliveryOutboxRecord
