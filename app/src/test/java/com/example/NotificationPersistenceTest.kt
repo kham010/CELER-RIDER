@@ -32,6 +32,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class NotificationPersistenceTest {
 
+    private suspend fun seedTestNotifications(repo: AwidegRepository) {
+        repo.seedInitialDataIfNeeded()
+        SharedNotificationFixtures.initialNotifications.forEach { repo.pushNotification(it) }
+    }
+
     @Before
     fun setup() {
         runBlocking {
@@ -186,7 +191,7 @@ class NotificationPersistenceTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = AwidegRepository(app)
 
-        repo.seedInitialDataIfNeeded()
+        seedTestNotifications(repo)
         val initialCount = repo.notifications.first().size
         assertEquals(SharedNotificationFixtures.initialNotifications.size, initialCount)
 
@@ -238,7 +243,7 @@ class NotificationPersistenceTest {
     fun `deleting single notification and clearing all persists across restart without reseeding`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo1 = AwidegRepository(app)
-        repo1.seedInitialDataIfNeeded()
+        seedTestNotifications(repo1)
 
         val initial = repo1.notifications.first()
         assertEquals(SharedNotificationFixtures.initialNotifications.size, initial.size)

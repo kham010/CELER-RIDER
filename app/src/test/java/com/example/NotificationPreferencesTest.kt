@@ -86,6 +86,11 @@ class NotificationPreferencesTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
+    private suspend fun seedTestNotifications(repo: AwidegRepository) {
+        seedTestNotifications(repo)
+        SharedNotificationFixtures.initialNotifications.forEach { repo.pushNotification(it) }
+    }
+
     private fun sampleOrderNotification(
         id: String,
         title: String = "Delivery update $id",
@@ -228,7 +233,7 @@ class NotificationPreferencesTest {
     @Test
     fun `order notification preference persists across app restart and continues gating new events`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        AwidegRepository(app).seedInitialDataIfNeeded()
+        seedTestNotifications(AwidegRepository(app))
         val vm1 = AwidegViewModel(app)
         @Suppress("OPT_IN_USAGE")
         val job1 = GlobalScope.launch(Dispatchers.Main.immediate) { vm1.uiState.collect {} }

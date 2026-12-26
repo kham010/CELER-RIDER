@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.LegacyDatabaseImporter
 import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
-import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.model.AppNotification
 import com.example.data.model.NotificationType
 import com.example.data.repository.AwidegRepository
@@ -232,7 +231,7 @@ class RiderDatabaseIsolationAndMigrationTest {
     }
 
     @Test
-    fun `legacy awideg v5 database without notifications table falls back cleanly to Rider seeds`() = runBlocking {
+    fun `legacy awideg v5 database without notifications table keeps Rider notifications empty`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         createLegacyV7Database(app, includeNotifications = false)
         val legacyFile = app.getDatabasePath(LegacyDatabaseImporter.LEGACY_DATABASE_NAME)
@@ -242,11 +241,7 @@ class RiderDatabaseIsolationAndMigrationTest {
 
         assertTrue(legacyFile.exists())
         val notifications = repo.notifications.first()
-        assertEquals(SharedNotificationFixtures.initialNotifications.size, notifications.size)
-        assertEquals(
-            SharedNotificationFixtures.initialNotifications.map { it.id }.toSet(),
-            notifications.map { it.id }.toSet()
-        )
+        assertTrue(notifications.isEmpty())
     }
 
     @Test

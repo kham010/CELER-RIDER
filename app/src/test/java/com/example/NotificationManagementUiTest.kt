@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.RiderDatabase
+import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.local.PreferencesManager
 import com.example.data.model.NotificationType
 import com.example.data.repository.AwidegRepository
@@ -51,6 +52,12 @@ class NotificationManagementUiTest {
     val composeRule = createComposeRule()
 
     private val createdStores = mutableListOf<ViewModelStore>()
+
+    private suspend fun seedTestNotifications(app: Application) {
+        val repo = AwidegRepository(app)
+        repo.seedInitialDataIfNeeded()
+        SharedNotificationFixtures.initialNotifications.forEach { repo.pushNotification(it) }
+    }
 
     private fun createManagedViewModel(app: Application): AwidegViewModel {
         val store = ViewModelStore().also { createdStores += it }
@@ -103,7 +110,7 @@ class NotificationManagementUiTest {
     @Test
     fun `NotificationsSheet preserves read and unread behavior while deleting one notification persists across restart`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
+        runBlocking { seedTestNotifications(app) }
         val vm1 = createManagedViewModel(app)
 
         composeRule.setContent {
