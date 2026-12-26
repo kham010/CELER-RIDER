@@ -458,8 +458,12 @@ class LocalDeliveryVerificationRepository(
             if (current.stage != DeliveryStage.ARRIVED_AT_DROPOFF) {
                 return@withDeliveryLock false
             }
-            val outcome = safeGatewayCall {
+            val outcome = try {
                 gateway.getExceptionalResolution(deliveryId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ExceptionalResolutionOutcome.Pending
             }
             val resolved = outcome as? ExceptionalResolutionOutcome.Resolved
                 ?: return@withDeliveryLock false
