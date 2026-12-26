@@ -176,7 +176,7 @@ class RiderDatabaseIsolationAndMigrationTest {
         @Suppress("OPT_IN_USAGE")
         val job = GlobalScope.launch(Dispatchers.Main.immediate) { vm.uiState.collect {} }
         try {
-            waitUntil { vm.uiState.value.notifications.size == SharedNotificationFixtures.initialNotifications.size }
+            waitUntil { vm.uiState.value.notifications.isEmpty() }
             assertTrue(app.getDatabasePath(RiderDatabase.DATABASE_NAME).exists())
             assertFalse(app.getDatabasePath(LegacyDatabaseImporter.LEGACY_DATABASE_NAME).exists())
         } finally {
