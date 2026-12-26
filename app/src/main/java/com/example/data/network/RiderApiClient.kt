@@ -151,6 +151,24 @@ class RiderApiClient(
         return request("POST", "/v1/rider/delivery/$deliveryId/exception", body)
     }
 
+    suspend fun getVerificationAttempt(
+        deliveryId: String,
+        idempotencyKey: String
+    ): RiderApiResult<JSONObject> {
+        if (!isUuid(deliveryId) || !isUuid(idempotencyKey)) {
+            return invalid("Delivery and idempotency UUIDs are required.")
+        }
+        return request(
+            "GET",
+            "/v1/rider/delivery/$deliveryId/verification?idempotency_key=$idempotencyKey"
+        )
+    }
+
+    suspend fun getDeliveryResolution(deliveryId: String): RiderApiResult<JSONObject> {
+        if (!isUuid(deliveryId)) return invalid("A server-issued delivery UUID is required.")
+        return request("GET", "/v1/rider/delivery/$deliveryId/resolution")
+    }
+
     suspend fun updateLocation(input: RiderLocationUpdate): RiderApiResult<JSONObject> {
         if (!validCoordinates(input.latitude, input.longitude)) return invalid("Location coordinates are invalid.")
         if (input.accuracyMeters != null && (!input.accuracyMeters.isFinite() || input.accuracyMeters !in 0.0..1000.0)) {
