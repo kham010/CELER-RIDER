@@ -13,7 +13,8 @@ data class QrVerificationRequest(
     val orderNumber: String,
     val parsedToken: String,
     val idempotencyKey: String,
-    val requestedAtMillis: Long
+    val requestedAtMillis: Long,
+    val cashCollectedCentimes: Long? = null
 )
 
 data class OtpVerificationRequest(
@@ -21,7 +22,8 @@ data class OtpVerificationRequest(
     val orderNumber: String,
     val otpCode: String,
     val idempotencyKey: String,
-    val requestedAtMillis: Long
+    val requestedAtMillis: Long,
+    val cashCollectedCentimes: Long? = null
 )
 
 data class PendingVerificationCheckRequest(
@@ -37,8 +39,14 @@ data class ExceptionalDeliveryRequest(
     val reason: ExceptionalDeliveryReason,
     val note: String?,
     val idempotencyKey: String,
-    val reportedAtMillis: Long
+    val reportedAtMillis: Long,
+    val cashCollectedCentimes: Long? = null
 )
+
+sealed interface ExceptionalResolutionOutcome {
+    data class Resolved(val deliveryStage: String, val serverNowMillis: Long) : ExceptionalResolutionOutcome
+    data object Pending : ExceptionalResolutionOutcome
+}
 
 sealed interface VerificationGatewayOutcome {
     data class Verified(
@@ -53,6 +61,7 @@ sealed interface VerificationGatewayOutcome {
     data class InvalidOtp(val remainingAttempts: Int? = null) : VerificationGatewayOutcome
     data object OtpExpired : VerificationGatewayOutcome
     data object OtpAttemptsExceeded : VerificationGatewayOutcome
+    data object AttemptNotReceived : VerificationGatewayOutcome
     data class PendingOnServer(val message: String? = null) : VerificationGatewayOutcome
     data class NetworkError(
         val isOffline: Boolean,
@@ -75,6 +84,9 @@ interface DeliveryVerificationGateway {
     suspend fun reportExceptionalDelivery(
         request: ExceptionalDeliveryRequest
     ): VerificationGatewayOutcome
+
+    suspend fun getExceptionalResolution(deliveryId: String): ExceptionalResolutionOutcome =
+        ExceptionalResolutionOutcome.Pending
 }
 
 /**
@@ -103,6 +115,9 @@ class UnwiredBackendVerificationGateway(
         isOffline = !isOnlineProvider(),
         retryable = true
     )
+
+    override suspend fun getExceptionalResolution(deliveryId: String): ExceptionalResolutionOutcome =
+        ExceptionalResolutionOutcome.Pending
 
     override suspend fun reportExceptionalDelivery(
         request: ExceptionalDeliveryRequest

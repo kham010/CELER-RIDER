@@ -32,6 +32,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class NotificationPersistenceTest {
 
+    private suspend fun seedTestNotifications(repo: AwidegRepository) {
+        repo.seedInitialDataIfNeeded()
+        SharedNotificationFixtures.initialNotifications.forEach { repo.pushNotification(it) }
+    }
+
     @Before
     fun setup() {
         runBlocking {
@@ -90,16 +95,16 @@ class NotificationPersistenceTest {
         assertTrue(notificationIndices.contains("index_notifications_isRead"))
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
         val seeded = repo.notifications.first()
-        assertEquals(SharedNotificationFixtures.initialNotifications.size, seeded.size)
+        assertTrue(seeded.isEmpty())
     }
 
     @Test
     fun `notifications persist across restart with arrival order and read state preserved`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         val tNewest = System.currentTimeMillis() + 50_000L
         val tMiddle = System.currentTimeMillis() + 20_000L
@@ -186,13 +191,13 @@ class NotificationPersistenceTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = AwidegRepository(app)
 
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        seedTestNotifications(repo)
         val initialCount = repo.notifications.first().size
         assertEquals(SharedNotificationFixtures.initialNotifications.size, initialCount)
 
         // Repeated seeding must not duplicate fixtures
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
+        repo.seedInitialDataIfNeeded()
         assertEquals(initialCount, repo.notifications.first().size)
 
         // Mark an existing notification as read, then push duplicate ID with isRead = false
@@ -210,7 +215,7 @@ class NotificationPersistenceTest {
                 isRead = false
             )
         )
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         val afterReload = repo.notifications.first()
         assertEquals(initialCount, afterReload.size)
@@ -238,7 +243,7 @@ class NotificationPersistenceTest {
     fun `deleting single notification and clearing all persists across restart without reseeding`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo1 = AwidegRepository(app)
-        repo1.seedInitialDataIfNeeded(seedFixtures = true)
+        seedTestNotifications(repo1)
 
         val initial = repo1.notifications.first()
         assertEquals(SharedNotificationFixtures.initialNotifications.size, initial.size)
@@ -280,7 +285,7 @@ class NotificationPersistenceTest {
             // Give init seedInitialDataIfNeeded() time to run
             shadowOf(Looper.getMainLooper()).idleFor(150, TimeUnit.MILLISECONDS)
             val repoCheck = AwidegRepository(app)
-            repoCheck.seedInitialDataIfNeeded(seedFixtures = true)
+            repoCheck.seedInitialDataIfNeeded()
             shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS)
 
             assertTrue(vmAfterClear.uiState.value.notifications.isEmpty())

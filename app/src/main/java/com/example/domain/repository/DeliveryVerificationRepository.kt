@@ -84,4 +84,7 @@ interface DeliveryVerificationRepository {
     suspend fun retryPendingExceptionalReports(): List<DeliveryVerificationActionResult>
 
     suspend fun retryExceptionalOutboxForDelivery(deliveryId: String): DeliveryVerificationActionResult?
+
+    /** Applies only a terminal outcome explicitly confirmed by the server. */
+    suspend fun reconcileExceptionalResolution(deliveryId: String): Boolean = false
 }

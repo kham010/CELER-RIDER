@@ -16,6 +16,7 @@ import com.example.domain.verification.DeliveryVerificationGateway
 import com.example.domain.verification.DeliveryVerificationMethod
 import com.example.domain.verification.DeliveryVerificationStatus
 import com.example.domain.verification.ExceptionalDeliveryReason
+import com.example.domain.verification.ExceptionalResolutionOutcome
 import com.example.domain.verification.ExceptionalDeliveryRequest
 import com.example.domain.verification.ExceptionalOutboxSyncStatus
 import com.example.domain.verification.OtpVerificationRequest
@@ -1152,4 +1153,53 @@ class DeliveryVerificationRepositoryTest {
         assertEquals(DeliveryVerificationStatus.PENDING_SERVER_ACK, stored?.status)
         assertEquals("idem_r01_srv_1", stored?.idempotencyKey)
     }
+    @Test
+    fun `exceptional outbox becomes DELIVERED only after authoritative server resolution`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val db = RiderDatabase.getInstance(app)
+        seedDropoffDelivery(db)
+        val baseGateway = NonProductionLocalVerificationGateway(isOnline = true)
+        val gateway = object : DeliveryVerificationGateway by baseGateway {
+            override suspend fun getExceptionalResolution(deliveryId: String) =
+                ExceptionalResolutionOutcome.Resolved("DELIVERED", 55_000L)
+        }
+        val repo = LocalDeliveryVerificationRepository(database = db, gateway = gateway)
+
+        val reported = repo.reportExceptionalDelivery(
+            "del_ver_1",
+            ExceptionalDeliveryReason.CUSTOMER_UNREACHABLE,
+            "Customer did not answer"
+        )
+        assertTrue(reported is DeliveryVerificationActionResult.ExceptionalRecorded)
+        assertEquals(DeliveryStage.ARRIVED_AT_DROPOFF, db.riderDeliveryDao().getDeliveryById("del_ver_1")?.stage)
+
+        assertTrue(repo.reconcileExceptionalResolution("del_ver_1"))
+        val resolved = db.riderDeliveryDao().getDeliveryById("del_ver_1")
+        assertEquals(DeliveryStage.DELIVERED, resolved?.stage)
+        assertEquals(55_000L, resolved?.completedAtMillis)
+        assertNotNull(db.exceptionalDeliveryOutboxDao().getByDeliveryId("del_ver_1"))
+    }
+
+    @Test
+    fun `exceptional outbox remains active when server has not resolved the case`() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val db = RiderDatabase.getInstance(app)
+        seedDropoffDelivery(db)
+        val baseGateway = NonProductionLocalVerificationGateway(isOnline = true)
+        val gateway = object : DeliveryVerificationGateway by baseGateway {
+            override suspend fun getExceptionalResolution(deliveryId: String) =
+                ExceptionalResolutionOutcome.Pending
+        }
+        val repo = LocalDeliveryVerificationRepository(database = db, gateway = gateway)
+        repo.reportExceptionalDelivery(
+            "del_ver_1",
+            ExceptionalDeliveryReason.CUSTOMER_UNREACHABLE,
+            null
+        )
+
+        assertFalse(repo.reconcileExceptionalResolution("del_ver_1"))
+        assertEquals(DeliveryStage.ARRIVED_AT_DROPOFF, db.riderDeliveryDao().getDeliveryById("del_ver_1")?.stage)
+        assertTrue(db.riderDeliveryDao().observeCompletedDeliveries().first().isEmpty())
+    }
+
 }

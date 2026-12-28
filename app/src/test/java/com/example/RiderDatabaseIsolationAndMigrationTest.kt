@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.LegacyDatabaseImporter
 import com.example.data.local.PreferencesManager
 import com.example.data.local.RiderDatabase
-import com.example.data.mock.SharedNotificationFixtures
 import com.example.data.model.AppNotification
 import com.example.data.model.NotificationType
 import com.example.data.repository.AwidegRepository
@@ -171,12 +170,12 @@ class RiderDatabaseIsolationAndMigrationTest {
     @Test
     fun `fresh Rider setup operates independently without creating legacy awideg database`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded(seedFixtures = true) }
+        runBlocking { AwidegRepository(app).seedInitialDataIfNeeded() }
         val vm = AwidegViewModel(app)
         @Suppress("OPT_IN_USAGE")
         val job = GlobalScope.launch(Dispatchers.Main.immediate) { vm.uiState.collect {} }
         try {
-            waitUntil { vm.uiState.value.notifications.size == SharedNotificationFixtures.initialNotifications.size }
+            waitUntil { vm.uiState.value.notifications.isEmpty() }
             assertTrue(app.getDatabasePath(RiderDatabase.DATABASE_NAME).exists())
             assertFalse(app.getDatabasePath(LegacyDatabaseImporter.LEGACY_DATABASE_NAME).exists())
         } finally {
@@ -192,7 +191,7 @@ class RiderDatabaseIsolationAndMigrationTest {
         assertTrue(legacyFile.exists())
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         // Legacy file is never deleted or wiped
         assertTrue(legacyFile.exists())
@@ -226,27 +225,23 @@ class RiderDatabaseIsolationAndMigrationTest {
 
         RiderDatabase.resetForTesting()
         val repoAfterRestart = AwidegRepository(app)
-        repoAfterRestart.seedInitialDataIfNeeded(seedFixtures = true)
+        repoAfterRestart.seedInitialDataIfNeeded()
         assertTrue(repoAfterRestart.notifications.first().isEmpty())
         assertTrue(RiderDatabase.getInstance(app).riderDao().observeNotifications().first().isEmpty())
     }
 
     @Test
-    fun `legacy awideg v5 database without notifications table falls back cleanly to Rider seeds`() = runBlocking {
+    fun `legacy awideg v5 database without notifications table keeps Rider notifications empty`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         createLegacyV7Database(app, includeNotifications = false)
         val legacyFile = app.getDatabasePath(LegacyDatabaseImporter.LEGACY_DATABASE_NAME)
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         assertTrue(legacyFile.exists())
         val notifications = repo.notifications.first()
-        assertEquals(SharedNotificationFixtures.initialNotifications.size, notifications.size)
-        assertEquals(
-            SharedNotificationFixtures.initialNotifications.map { it.id }.toSet(),
-            notifications.map { it.id }.toSet()
-        )
+        assertTrue(notifications.isEmpty())
     }
 
     @Test
@@ -256,7 +251,7 @@ class RiderDatabaseIsolationAndMigrationTest {
         createLegacyV7Database(app, includeNotifications = true)
 
         val repo = AwidegRepository(app)
-        repo.seedInitialDataIfNeeded(seedFixtures = true)
+        repo.seedInitialDataIfNeeded()
 
         assertTrue(repo.notifications.first().isEmpty())
         assertTrue(RiderDatabase.getInstance(app).riderDao().observeNotifications().first().isEmpty())

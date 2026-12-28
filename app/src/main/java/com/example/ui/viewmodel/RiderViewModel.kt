@@ -343,8 +343,32 @@ class RiderViewModel(
                     wasOnline = online
                     if (shouldRetry) {
                         runCatching { verificationRepository.retryPendingExceptionalReports() }
+                        val activeDeliveryId = uiState.value.activeDelivery?.deliveryId
+                        if (activeDeliveryId != null) {
+                            runCatching {
+                                verificationRepository.reconcileExceptionalResolution(activeDeliveryId)
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Re-checks a locally recorded exceptional delivery when the app returns to foreground.
+     * The repository applies only terminal states confirmed by the authenticated server.
+     */
+    fun refreshExceptionalResolution() {
+        val repository = verificationRepository ?: return
+        val deliveryId = uiState.value.activeDelivery?.deliveryId ?: return
+        viewModelScope.launch {
+            try {
+                repository.reconcileExceptionalResolution(deliveryId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the delivery active; a later foreground/connectivity refresh can retry.
             }
         }
     }

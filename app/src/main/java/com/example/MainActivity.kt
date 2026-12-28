@@ -307,6 +307,7 @@ private fun RiderAppRoot(
                         accountStatus = accountStatus,
                         demoMode = uiState.preferences.demoModeEnabled
                     )
+                    riderViewModel.refreshExceptionalResolution()
                     codSettlementViewModel.refreshSummary(isPullToRefresh = false)
                 }
                 Lifecycle.Event.ON_STOP -> {

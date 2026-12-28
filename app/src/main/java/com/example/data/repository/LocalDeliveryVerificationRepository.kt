@@ -23,6 +23,7 @@ import com.example.domain.verification.DeliveryVerificationStatus
 import com.example.domain.verification.ExceptionalDeliveryOutboxRecord
 import com.example.domain.verification.ExceptionalDeliveryReason
 import com.example.domain.verification.ExceptionalDeliveryRequest
+import com.example.domain.verification.ExceptionalResolutionOutcome
 import com.example.domain.verification.ExceptionalOutboxSyncStatus
 import com.example.domain.verification.OtpInputValidation
 import com.example.domain.verification.OtpVerificationRequest
@@ -172,7 +173,8 @@ class LocalDeliveryVerificationRepository(
                     orderNumber = activeDelivery.orderNumber,
                     parsedToken = parsed.token,
                     idempotencyKey = idempotencyKey,
-                    requestedAtMillis = now
+                    requestedAtMillis = now,
+                    cashCollectedCentimes = activeDelivery.reportedCashCollectedCentimes
                 )
             )
         }
@@ -249,7 +251,8 @@ class LocalDeliveryVerificationRepository(
                     orderNumber = activeDelivery.orderNumber,
                     otpCode = normalizedCode,
                     idempotencyKey = idempotencyKey,
-                    requestedAtMillis = now
+                    requestedAtMillis = now,
+                    cashCollectedCentimes = activeDelivery.reportedCashCollectedCentimes
                 )
             )
         }
@@ -446,6 +449,44 @@ class LocalDeliveryVerificationRepository(
         return@withDeliveryLock dispatchExceptionalOutboxEntryLocked(entry)
     }
 
+    override suspend fun reconcileExceptionalResolution(deliveryId: String): Boolean =
+        withDeliveryLock(deliveryId) {
+            // Never ask the resolution endpoint for ordinary deliveries.
+            if (outboxDao.getByDeliveryId(deliveryId) == null) return@withDeliveryLock false
+            val current = deliveryDao.getDeliveryById(deliveryId)
+                ?: return@withDeliveryLock false
+            if (current.stage != DeliveryStage.ARRIVED_AT_DROPOFF) {
+                return@withDeliveryLock false
+            }
+            val outcome = try {
+                gateway.getExceptionalResolution(deliveryId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ExceptionalResolutionOutcome.Pending
+            }
+            val resolved = outcome as? ExceptionalResolutionOutcome.Resolved
+                ?: return@withDeliveryLock false
+            val terminalStage = when (resolved.deliveryStage) {
+                "DELIVERED" -> DeliveryStage.DELIVERED
+                "CANCELLED" -> DeliveryStage.CANCELLED
+                else -> return@withDeliveryLock false
+            }
+            if (resolved.serverNowMillis <= 0L) return@withDeliveryLock false
+            database.withTransaction {
+                val latest = deliveryDao.getDeliveryById(deliveryId)
+                    ?: return@withTransaction false
+                if (latest.stage != DeliveryStage.ARRIVED_AT_DROPOFF) {
+                    return@withTransaction latest.stage == terminalStage
+                }
+                deliveryDao.applyServerExceptionalResolution(
+                    deliveryId = deliveryId,
+                    stage = terminalStage,
+                    serverNowMillis = resolved.serverNowMillis
+                ) == 1
+            }
+        }
+
     private suspend fun dispatchExceptionalOutboxEntryLocked(
         entry: ExceptionalDeliveryOutboxRecord
     ): DeliveryVerificationActionResult {
@@ -466,7 +507,8 @@ class LocalDeliveryVerificationRepository(
                     reason = entry.reason,
                     note = entry.sanitizedNote,
                     idempotencyKey = entry.idempotencyKey,
-                    reportedAtMillis = entry.createdAtMillis
+                    reportedAtMillis = entry.createdAtMillis,
+                    cashCollectedCentimes = deliveryEntity.toActiveDelivery()?.reportedCashCollectedCentimes
                 )
             )
         }
@@ -758,6 +800,21 @@ class LocalDeliveryVerificationRepository(
                         record = rejected,
                         reason = reason,
                         remainingOtpAttempts = 0
+                    )
+                }
+
+                VerificationGatewayOutcome.AttemptNotReceived -> {
+                    // The status endpoint authoritatively confirmed that this idempotency key
+                    // never reached the server, so the rider may safely present a fresh proof.
+                    val rejected = pendingRecord.copy(
+                        status = DeliveryVerificationStatus.REJECTED,
+                        failureReason = VerificationFailureReason.NETWORK_UNAVAILABLE,
+                        updatedAtMillis = now
+                    )
+                    verificationDao.upsert(rejected.toEntity())
+                    DeliveryVerificationActionResult.Rejected(
+                        rejected,
+                        VerificationFailureReason.NETWORK_UNAVAILABLE
                     )
                 }
 
